@@ -1,5 +1,6 @@
 package com.autotech.android.ui.navigation
 
+// #TCC navegacao / lista de rotas
 object NavRoutes {
     const val SPLASH = "splash"
     const val AUTH = "auth"
@@ -20,7 +21,6 @@ object NavRoutes {
 
     fun vehicleDetail(id: Long, openPdf: Boolean = false) = if (openPdf) "vehicle/$id?pdf=true" else "vehicle/$id"
     fun maintenanceList(vehicleId: Long) = "maintenance/$vehicleId"
-    /** [pendingId]: completa uma manutenção marcada como "Já fiz" (RF-06). */
     fun maintenanceAdd(vehicleId: Long, pendingId: Long? = null) =
         if (pendingId != null) "maintenance/$vehicleId/add?pending=$pendingId" else "maintenance/$vehicleId/add"
     fun fuelList(vehicleId: Long) = "fuel/$vehicleId"

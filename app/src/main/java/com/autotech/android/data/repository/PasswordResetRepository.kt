@@ -11,11 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.mindrot.jbcrypt.BCrypt
 
-/**
- * RF-01: "Esqueci minha senha". Gera um código de 6 números, envia ao e-mail cadastrado pelo
- * EmailJS e, com o código correto, troca a senha. O pedido em andamento fica na área privada do
- * aplicativo, com o código guardado só como hash (RNF-02).
- */
+// #TCC recuperacao de senha / repositorio
 class PasswordResetRepository(
     context: Context,
     private val userDao: UserDao,
@@ -34,17 +30,16 @@ class PasswordResetRepository(
         prefs.edit().remove("hash_$email").remove("tries_$email").apply()
     }
 
-    /** Segundos até poder pedir outro código para o e-mail. */
     fun secondsUntilResend(rawEmail: String, now: Long = System.currentTimeMillis()): Long {
         val email = CredentialRules.normalizeEmail(rawEmail)
         return PasswordResetRules.secondsUntilResend(prefs.getLong("sent_$email", 0L).takeIf { it > 0 }, now)
     }
 
+    // #TCC recuperacao de senha / enviar codigo por email
     suspend fun requestCode(rawEmail: String): Result<Unit> {
         val email = CredentialRules.normalizeEmail(rawEmail)
         if (!CredentialRules.isValidEmail(email)) return fail("Informe um e-mail válido.")
         if (!keys.configured) return fail("O envio de e-mail não está configurado neste aplicativo.")
-        // Os dados ficam só neste aparelho; por isso o app pode dizer se a conta existe aqui.
         val user = userDao.getByEmail(email) ?: return fail("Não há conta com esse e-mail neste aparelho.")
         if (user.passwordHash.isEmpty()) {
             return fail("Esta conta foi criada com o Google e não tem senha. Use “Continuar com o Google” para entrar.")
@@ -82,6 +77,7 @@ class PasswordResetRepository(
         return Result.success(Unit)
     }
 
+    // #TCC recuperacao de senha / conferir codigo / nova senha
     suspend fun resetPassword(rawEmail: String, code: String, newPassword: String, confirmation: String): Result<Unit> {
         val email = CredentialRules.normalizeEmail(rawEmail)
         val pending = load(email)
@@ -106,7 +102,6 @@ class PasswordResetRepository(
         }
         CredentialRules.validateNewPassword(newPassword, confirmation).onFailure { return Result.failure(it) }
         val user = userDao.getByEmail(email) ?: return fail("Conta não encontrada.")
-        // A nova senha precisa ser diferente da atual (o código continua valendo para tentar outra senha)
         val sameAsBefore = user.passwordHash.isNotEmpty() &&
             withContext(Dispatchers.Default) { BCrypt.checkpw(newPassword, user.passwordHash) }
         if (sameAsBefore) return fail("A nova senha precisa ser diferente da senha anterior.")

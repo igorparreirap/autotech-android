@@ -12,22 +12,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Paleta do app: tema claro com as cores da logo (branco e azul).
- */
+// #TCC tema / cores / material design 3
 object AtColors {
-    // Paleta baseada na logo do AutoTech (azul #1878D8, azul-claro #74B8F0, azul-marinho)
     val Background = Color(0xFFEEF2F8)
     val Card = Color(0xFFFFFFFF)
-    val Ink = Color(0xFF0F1B2D)        // textos e ícones (azul quase preto)
+    val Ink = Color(0xFF0F1B2D)
     val InkSoft = Color(0xFF2A3A55)
-    val Muted = Color(0xFF8A94A6)      // textos de apoio
+    val Muted = Color(0xFF8A94A6)
     val Faint = Color(0xFFC5CDD8)
     val Line = Color(0xFFE3E9F1)
     val Field = Color(0xFFF3F6FA)
-    val Primary = Color(0xFF1569CC)    // botões, blocos e itens selecionados (branco sobre ele: 5,4:1)
-    val Deep = Color(0xFF0E2A57)       // caixas escuras de informação
-    val Accent = Color(0xFF74B8F0)     // destaques, medidores e marcadores
+    val Primary = Color(0xFF1569CC)
+    val Deep = Color(0xFF0E2A57)
+    val Accent = Color(0xFF74B8F0)
     val AccentLight = Color(0xFFB9DAF8)
     val AccentSoft = Color(0xFFE6F1FD)
     val Danger = Color(0xFFE5484D)
@@ -85,7 +82,7 @@ private val AtShapes = Shapes(
     extraLarge = RoundedCornerShape(30.dp)
 )
 
-/** O app usa sempre o tema claro, independentemente do tema do sistema. */
+// #TCC tema / aplicar no app
 @Composable
 fun AutoTechTheme(content: @Composable () -> Unit) {
     MaterialTheme(

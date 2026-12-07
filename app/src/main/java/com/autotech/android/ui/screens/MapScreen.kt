@@ -95,8 +95,7 @@ import com.autotech.android.ui.components.AtScreen
 import com.autotech.android.ui.components.AtSegmented
 import com.autotech.android.ui.theme.AtColors
 
-// ─── Modelos locais ───────────────────────────────────────────────────────────
-
+// #TCC mapa / filtros oficina posto lavagem / raio
 internal enum class PlaceFilter(
     val label: String,
     val query: String,
@@ -107,7 +106,6 @@ internal enum class PlaceFilter(
     POSTOS("Postos", "posto de combustível", Icons.Default.LocalGasStation)
 }
 
-/** Estabelecimento retornado pela busca, já com a distância calculada a partir do usuário. */
 internal data class NearbyPlace(
     val name: String,
     val position: LatLng,
@@ -117,10 +115,8 @@ internal data class NearbyPlace(
     val distanceMeters: Float
 )
 
-/** RF07: opções de raio de busca, em km. */
 private val RADIUS_OPTIONS_KM = listOf(2, 5, 10, 20)
 
-/** RNF03: tempo máximo de espera da busca no Google Places. */
 internal const val SEARCH_TIMEOUT_MS = 5_000L
 
 private val PT_BR = Locale("pt", "BR")
@@ -135,24 +131,14 @@ internal fun formatRating(rating: Double?, count: Int?): String? {
     return if (count != null) "★ $r ($count avaliações)" else "★ $r"
 }
 
-// ─── Tela ─────────────────────────────────────────────────────────────────────
-
-/**
- * RF07 — Localização de serviços: busca de oficinas, borracharias e postos dentro de um
- * raio configurável a partir da posição atual, com lista ordenada por distância
- * (nome, distância, avaliação e endereço) e redirecionamento ao app de navegação.
- *
- * Requer MAPS_API_KEY no local.properties, com "Maps SDK for Android" e
- * "Places API (New)" habilitados no Google Cloud.
- */
+// #TCC mapa / servicos proximos / oficinas / RF-07
 @SuppressLint("MissingPermission")
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun MapScreen(onBack: () -> Unit) {
     val context = LocalContext.current
 
-    // ── Estado de localização ─────────────────────────────────────────────────
-    val defaultPos = remember { LatLng(-23.5505, -46.6333) }   // São Paulo (antes do GPS responder)
+    val defaultPos = remember { LatLng(-23.5505, -46.6333) }
     var userPos by remember { mutableStateOf<LatLng?>(null) }
 
     val locationClient = remember {
@@ -168,7 +154,6 @@ fun MapScreen(onBack: () -> Unit) {
         }
     }
 
-    // ── Permissões ────────────────────────────────────────────────────────────
     val permissions = rememberMultiplePermissionsState(
         listOf(
             Manifest.permission.ACCESS_FINE_LOCATION,
@@ -195,7 +180,6 @@ fun MapScreen(onBack: () -> Unit) {
         onDispose { locationClient.removeLocationUpdates(locationCallback) }
     }
 
-    // ── Câmera: centraliza no usuário só na primeira localização ─────────────
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(defaultPos, 13f)
     }
@@ -208,7 +192,6 @@ fun MapScreen(onBack: () -> Unit) {
         }
     }
 
-    // ── Places SDK ────────────────────────────────────────────────────────────
     val placesClient = remember {
         if (!Places.isInitialized()) {
             val apiKey = context.packageManager
@@ -219,17 +202,16 @@ fun MapScreen(onBack: () -> Unit) {
         Places.createClient(context)
     }
 
-    // ── Estado da busca ───────────────────────────────────────────────────────
     var activeFilter by remember { mutableStateOf<PlaceFilter?>(null) }
     var radiusKm by remember { mutableStateOf(5) }
     var results by remember { mutableStateOf<List<NearbyPlace>>(emptyList()) }
     var searchLoading by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
-    // Identifica a busca mais recente: respostas atrasadas ou de buscas anteriores são ignoradas.
     var currentRequestId by remember { mutableStateOf(0) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     DisposableEffect(Unit) { onDispose { mainHandler.removeCallbacksAndMessages(null) } }
 
+    // #TCC mapa / buscar oficinas proximas / google places
     fun searchNearby(filter: PlaceFilter, radius: Int) {
         val origin = userPos
         if (origin == null) {
@@ -257,7 +239,6 @@ fun MapScreen(onBack: () -> Unit) {
             .setLocationBias(CircularBounds.newInstance(origin, radiusMeters))
             .build()
 
-        // RNF03: encerra a espera após 5 segundos sem resposta.
         mainHandler.postDelayed({
             if (currentRequestId == requestId && searchLoading) {
                 currentRequestId = requestId + 1
@@ -297,7 +278,7 @@ fun MapScreen(onBack: () -> Unit) {
             }
     }
 
-    /** RF07: abre a rota no aplicativo de navegação padrão do dispositivo. */
+    // #TCC mapa / abrir rota / navegacao gps
     fun openNavigation(place: NearbyPlace) {
         val lat = place.position.latitude
         val lng = place.position.longitude
@@ -317,9 +298,6 @@ fun MapScreen(onBack: () -> Unit) {
         }
     }
 
-    // ── UI ────────────────────────────────────────────────────────────────────
-
-    // Permissão negada com possibilidade de pedir novamente
     if (!permissions.allPermissionsGranted && permissions.shouldShowRationale) {
         AtScreen(verticalArrangement = Arrangement.Center) {
             AtCard(Modifier.fillMaxWidth()) {
@@ -376,7 +354,6 @@ fun MapScreen(onBack: () -> Unit) {
             }
         }
 
-        // ── Topo: voltar + filtros por tipo ──────────────────────────────────
         Row(
             Modifier
                 .align(Alignment.TopCenter)
@@ -437,7 +414,6 @@ fun MapScreen(onBack: () -> Unit) {
             }
         }
 
-        // ── Painel inferior: raio + lista ordenada por distância ─────────────
         Surface(
             Modifier
                 .align(Alignment.BottomCenter)

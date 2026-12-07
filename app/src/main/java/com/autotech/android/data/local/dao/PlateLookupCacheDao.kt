@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.autotech.android.data.local.entity.PlateLookupCacheEntity
 
+// #TCC consulta sql / cache de placas / dao
 @Dao
 interface PlateLookupCacheDao {
     @Query("SELECT * FROM plate_lookup_cache WHERE plate = :plate LIMIT 1")

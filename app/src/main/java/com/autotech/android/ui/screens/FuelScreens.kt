@@ -76,6 +76,7 @@ import com.autotech.android.ui.components.fuelType
 import java.text.SimpleDateFormat
 import java.util.Date
 
+// #TCC abastecimento / lista / historico / RF-05
 @Composable
 fun FuelListScreen(
     vehicleId: Long,
@@ -112,7 +113,6 @@ fun FuelListScreen(
             )
         }
 
-        // RF-05: consumo (km/L) dos abastecimentos em que o usuário pediu o cálculo
         val isFlex = vehicle?.fuelType == FuelType.FLEX
         val periods = remember(records) { FuelConsumption.periods(records.map { it.toFillUp() }) }
         val periodByFill = remember(periods) { periods.associateBy { it.fillId } }
@@ -120,8 +120,6 @@ fun FuelListScreen(
             ConsumptionCard(periods, isFlex)
         }
 
-        // RF-13: calculadora etanol x gasolina (regra dos 70%), só faz sentido em veículo flex
-        // (ou enquanto o combustível não foi informado)
         if (vehicle?.fuelType == null || isFlex) {
             Reveal(1) {
                 FuelCalculatorCard()
@@ -166,6 +164,7 @@ fun FuelListScreen(
     }
 }
 
+// #TCC abastecimento / tela de registro
 @Composable
 fun AddFuelScreen(
     vehicleId: Long,
@@ -179,34 +178,28 @@ fun AddFuelScreen(
     var vehicleKm by remember { mutableStateOf("") }
     var liters by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
-    // RF-05: só o KM do dia do abastecimento é obrigatório; marcado como KM atual, ele atualiza o odômetro
     var isCurrent by remember { mutableStateOf(true) }
-    // RF-05: em veículo flex, o combustível é obrigatório (etanol, gasolina ou os dois, com os litros de cada um)
     var choice by remember { mutableStateOf<FuelChoice?>(null) }
     var ethanol by remember { mutableStateOf("") }
     var gasoline by remember { mutableStateOf("") }
     var compute by remember { mutableStateOf(false) }
     val fillsFlow = remember(vehicleId) { app.graph.fuelRepository.observeRecords(vehicleId) }
     val existing by fillsFlow.collectAsState(initial = emptyList())
-    // comprovantes escolhidos (qualquer tipo de arquivo, vários), guardados de vez ao salvar
     var pending by remember { mutableStateOf<List<PendingReceipt>>(emptyList()) }
     val vehicleFlow = remember(vehicleId) { app.graph.vehicleRepository.observeVehicle(vehicleId) }
     val vehicle by vehicleFlow.collectAsState(initial = null)
     LaunchedEffect(Unit) { ReceiptFileStore.cleanupPending(context) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
-    // RF-04 / RF-05: data do evento e data do registro (por padrão, o mesmo dia)
     var sameDay by remember { mutableStateOf(true) }
     var eventDate by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var registeredDate by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    // por padrão, o KM do dia só é o KM atual quando o evento é de hoje
     LaunchedEffect(eventDate) {
         val a = java.util.Calendar.getInstance().apply { timeInMillis = eventDate }
         val b = java.util.Calendar.getInstance()
         isCurrent = a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR) &&
             a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR)
     }
-
 
     val isFlex = vehicle?.fuelType == FuelType.FLEX
     val useSplit = isFlex && choice == FuelChoice.BOTH
@@ -217,6 +210,7 @@ fun AddFuelScreen(
             (e + g).takeIf { it > 0 }
         } else parseDecimal(liters)
 
+    // #TCC abastecimento / botao salvar
     fun save() {
         if (!dayIsBeforeOrEqual(eventDate, registeredDate)) {
             error = "A data do abastecimento não pode ser depois da data do registro."
@@ -226,7 +220,6 @@ fun AddFuelScreen(
             error = "Informe o KM no dia do abastecimento."
             return
         }
-        // RN-02 / RN-05: o KM atual é opcional; sem ele, o odômetro do veículo não muda
         val typedCurrent: Long? = if (isCurrent) ek else vehicleKm.toLongOrNull()
         val vk = typedCurrent ?: maxOf(vehicle?.currentOdometerKm ?: ek, ek)
         val lit = FuelEntry.liters(isFlex, choice, parseDecimal(liters), parseDecimal(ethanol), parseDecimal(gasoline))
@@ -365,8 +358,6 @@ fun AddFuelScreen(
     }
 }
 
-// ─── RF-05: consumo ─────────────────────────────────────────────────────────────
-
 private fun litersTitle(r: FuelRecordEntity): String {
     val e = r.ethanolLiters
     val g = r.gasolineLiters
@@ -386,7 +377,7 @@ private fun burnedSuffix(p: ConsumptionPeriod, isFlex: Boolean): String =
         FuelMix.UNKNOWN -> ""
     }
 
-/** Médias de consumo do veículo; em flex, também por combustível. */
+// #TCC consumo / mostrar km/l
 @Composable
 private fun ConsumptionCard(periods: List<ConsumptionPeriod>, isFlex: Boolean) {
     val s = FuelConsumption.summarize(periods)
@@ -407,7 +398,7 @@ private fun ConsumptionCard(periods: List<ConsumptionPeriod>, isFlex: Boolean) {
     }
 }
 
-/** Prévia do consumo no formulário, antes de salvar. */
+// #TCC consumo / previa antes de salvar
 @Composable
 private fun ConsumptionPreview(fills: List<com.autotech.android.domain.FillUp>, km: Long?, liters: Double?, showFuel: Boolean) {
     val df = remember { SimpleDateFormat("dd/MM/yyyy", PT_BR) }

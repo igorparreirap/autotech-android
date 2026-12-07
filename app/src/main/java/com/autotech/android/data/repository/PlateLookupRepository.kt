@@ -12,13 +12,7 @@ import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import java.io.InterruptedIOException
 
-/**
- * RF02: obtém marca, modelo, versão e ano a partir da placa.
- * 1) valida a placa localmente (não gasta crédito com placa mal digitada);
- * 2) procura no cache local;
- * 3) só então consulta a SimplesAPI e guarda o resultado no cache.
- * Em qualquer falha, a tela mantém o preenchimento manual disponível.
- */
+// #TCC placa / repositorio
 class PlateLookupRepository(
     private val api: SimplesApi,
     private val cacheDao: PlateLookupCacheDao,
@@ -27,6 +21,7 @@ class PlateLookupRepository(
 
     class PlateLookupException(message: String) : Exception(message)
 
+    // #TCC placa / consultar / cache / economia de credito / erro sem conexao
     suspend fun lookup(rawPlate: String): Result<PlateVehicleData> {
         val plate = PlateRules.normalize(rawPlate)
         if (!PlateRules.isValid(plate)) {
@@ -89,6 +84,7 @@ class PlateLookupRepository(
     private fun fail(message: String): Result<PlateVehicleData> =
         Result.failure(PlateLookupException(message))
 
+    // #TCC placa / mensagem de erro da api
     private fun parseError(body: String?): SimplesApiErrorDto? =
         body?.let {
             runCatching { NetworkModule.moshi.adapter(SimplesApiErrorDto::class.java).fromJson(it) }

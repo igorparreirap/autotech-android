@@ -54,12 +54,7 @@ import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.rememberCameraPositionState
 
-/**
- * RF-07 na tela inicial: mapa pequeno com a posição atual do usuário
- * (Maps SDK for Android, sem custo por carregamento). Este cartão NUNCA consulta o
- * Google Places: a busca de oficinas, borracharias e postos só acontece quando o
- * usuário abre a tela de Localização.
- */
+// #TCC mapa / cartao da tela inicial / localizacao / permissao
 @SuppressLint("MissingPermission")
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -93,7 +88,7 @@ fun HomeLocationCard(onOpenFullMap: () -> Unit, modifier: Modifier = Modifier) {
     }
 
     val cameraState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LatLng(-15.78, -47.93), 3.5f) // Brasil, até o GPS responder
+        position = CameraPosition.fromLatLngZoom(LatLng(-15.78, -47.93), 3.5f)
     }
     LaunchedEffect(userPos) {
         userPos?.let { cameraState.position = CameraPosition.fromLatLngZoom(it, 15f) }
@@ -120,7 +115,6 @@ fun HomeLocationCard(onOpenFullMap: () -> Unit, modifier: Modifier = Modifier) {
                     mapToolbarEnabled = false,
                     myLocationButtonEnabled = false,
                     zoomControlsEnabled = false,
-                    // gestos desligados para não brigar com a rolagem da tela inicial
                     scrollGesturesEnabled = false,
                     zoomGesturesEnabled = false,
                     tiltGesturesEnabled = false,

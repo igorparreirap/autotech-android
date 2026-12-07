@@ -6,6 +6,7 @@ import androidx.room.Query
 import com.autotech.android.data.local.entity.MaintenanceCycleEntity
 import kotlinx.coroutines.flow.Flow
 
+// #TCC consulta sql / ciclos / dao
 @Dao
 interface MaintenanceCycleDao {
     @Insert

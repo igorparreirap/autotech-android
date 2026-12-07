@@ -7,6 +7,7 @@ import com.autotech.android.domain.OdometerRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+// #TCC abastecimento / repositorio
 class FuelRepository(
     private val fuelDao: FuelDao,
     private val vehicleDao: VehicleDao,
@@ -17,14 +18,14 @@ class FuelRepository(
     fun observeRecords(vehicleId: Long): Flow<List<FuelRecordEntity>> =
         fuelDao.observeByVehicle(vehicleId)
 
-    /** RF-05: comprovantes de cada abastecimento do veículo (id do registro -> caminhos, na ordem anexada). */
+    // #TCC comprovante / lista dos abastecimentos
     fun observeReceipts(vehicleId: Long): Flow<Map<Long, List<String>>> =
         receiptDao.observeFuelByVehicle(vehicleId).map { l -> l.groupBy({ it.fuelRecordId ?: 0L }, { it.path }) }
 
     suspend fun listReceipts(vehicleId: Long): Map<Long, List<String>> =
         receiptDao.listFuelByVehicle(vehicleId).groupBy({ it.fuelRecordId ?: 0L }, { it.path })
 
-    /** [updateVehicleOdometerTo]: KM atual do veículo, ou null quando o usuário não sabe (RN-02 / RN-05). */
+    // #TCC abastecimento / salvar no banco / registrar
     suspend fun addRecord(
         record: FuelRecordEntity,
         updateVehicleOdometerTo: Long?,
@@ -42,7 +43,6 @@ class FuelRepository(
         OdometerRules.validateTimeline(record.dateMillis, record.eventKm, vehicleRepository.odometerEvents(record.vehicleId))
             .onFailure { return Result.failure(it) }
         val id = fuelDao.insert(record)
-        // RF-05: um registro na tabela receipts por arquivo anexado
         if (receipts.isNotEmpty()) {
             val now = System.currentTimeMillis()
             receiptDao.insertAll(receipts.mapIndexed { i, p -> com.autotech.android.data.local.entity.ReceiptEntity(maintenanceRecordId = null, fuelRecordId = id, path = p, position = i, createdAtMillis = now) })

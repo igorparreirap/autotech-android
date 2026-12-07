@@ -44,39 +44,25 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * RF-10: relatório do veículo em PDF com a identidade visual do aplicativo
- * (fundo cinza-azulado, cartões brancos, faixa azul com logo e nome do AutoTech).
- * Ordem: dados do veículo e odômetro, manutenções, abastecimentos (opcional) e
- * comprovantes anexados (opcional). As fotos dos comprovantes entram reduzidas, quatro por
- * linha no formato 16:9, agrupadas pelo registro a que pertencem; PDFs entram como páginas.
- */
+// #TCC pdf / relatorio / RF-10
 object VehicleReportPdf {
 
     data class Options(val includeFuel: Boolean, val includeReceipts: Boolean)
 
-    /** Comprovantes de cada registro (id -> caminhos), lidos da tabela receipts. */
     data class Receipts(val maintenance: Map<Long, List<String>> = emptyMap(), val fuel: Map<Long, List<String>> = emptyMap())
 
     private const val PREFIX = "Relatorio_AutoTech_"
 
-    /** Muda quando o desenho do PDF mudar, para que relatórios antigos sejam refeitos. */
     private const val LAYOUT_VERSION = 3
 
     private fun prefs(context: Context) = context.getSharedPreferences("autotech_reports", Context.MODE_PRIVATE)
 
-    /** Relatório atual do veículo (só existe um por veículo). */
     fun currentReport(context: Context, vehicleId: Long): File? =
         prefs(context).getString("file_$vehicleId", null)?.let(::File)?.takeIf { it.exists() }
 
-    /** Últimas opções escolhidas para o veículo (abastecimentos marcado e comprovantes desmarcado na primeira vez). */
     fun lastOptions(context: Context, vehicleId: Long): Options =
         Options(prefs(context).getBoolean("fuel_$vehicleId", true), prefs(context).getBoolean("receipts_$vehicleId", false))
 
-    /**
-     * "Impressão digital" de tudo o que entra no PDF: veículo, registros, opções, foto e comprovantes.
-     * Se nada disso mudou, o relatório salvo continua valendo.
-     */
     fun signature(
         context: Context,
         vehicle: VehicleEntity,
@@ -101,9 +87,7 @@ object VehicleReportPdf {
     fun isUpToDate(context: Context, vehicleId: Long, signature: String): Boolean =
         currentReport(context, vehicleId) != null && prefs(context).getString("sig_$vehicleId", null) == signature
 
-    /**
-     * RF-10: devolve o relatório salvo se nada mudou; senão gera um novo e apaga o anterior.
-     */
+    // #TCC pdf / gerar / criar
     suspend fun ensure(
         context: Context,
         vehicle: VehicleEntity,
@@ -128,7 +112,6 @@ object VehicleReportPdf {
         }
     }
 
-    /** Apaga o relatório do veículo (usado quando o veículo é excluído com todo o histórico). */
     fun deleteReports(context: Context, vehicleId: Long, plate: String) {
         listReports(context, plate).forEach { it.delete() }
         currentReport(context, vehicleId)?.delete()
@@ -139,7 +122,6 @@ object VehicleReportPdf {
         (context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: File(context.filesDir, "relatorios"))
             .apply { mkdirs() }
 
-    /** Relatórios já gerados para a placa, do mais novo para o mais antigo. */
     fun listReports(context: Context, plate: String): List<File> =
         reportsDir(context).listFiles { f -> f.name.startsWith("$PREFIX${plate}_") && f.extension == "pdf" }
             ?.sortedByDescending { it.lastModified() }
@@ -167,7 +149,7 @@ object VehicleReportPdf {
         }
     }
 
-    /** Envia o PDF para o app que o usuário escolher (WhatsApp, e-mail, Drive...). */
+    // #TCC pdf / compartilhar / enviar
     fun share(context: Context, file: File) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND)
@@ -179,7 +161,7 @@ object VehicleReportPdf {
         context.startActivity(Intent.createChooser(send, "Compartilhar relatório").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    /** Abre o PDF em outro leitor instalado no aparelho. */
+    // #TCC pdf / abrir em outro app
     fun openWith(context: Context, file: File) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val view = Intent(Intent.ACTION_VIEW)
@@ -193,8 +175,7 @@ object VehicleReportPdf {
     }
 }
 
-// ───────────────────────────────────────────────────────────────────────────────
-
+// #TCC pdf / desenhar paginas / pdfdocument / canvas / fotos dos comprovantes
 private class ReportBuilder(
     private val context: Context,
     private val vehicle: VehicleEntity,
@@ -202,7 +183,6 @@ private class ReportBuilder(
     private val options: VehicleReportPdf.Options,
     private val receipts: VehicleReportPdf.Receipts
 ) {
-    // Mesmas cores do tema do aplicativo (AtColors)
     private val primary = 0xFF1569CC.toInt()
     private val deep = 0xFF0E2A57.toInt()
     private val accentSoft = 0xFFE6F1FD.toInt()
@@ -226,7 +206,6 @@ private class ReportBuilder(
     private val dateFmt = SimpleDateFormat("dd/MM/yyyy", ptBr)
     private val stampFmt = SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", ptBr)
     private val moneyFmt = NumberFormat.getCurrencyInstance(ptBr)
-    /** valores em centavos (ver domain/Money) e preços derivados em reais */
     private val money = object {
         fun format(cents: Long): String = moneyFmt.format(com.autotech.android.domain.Money.toReais(cents))
         fun format(reais: Double): String = moneyFmt.format(reais)
@@ -257,7 +236,6 @@ private class ReportBuilder(
     )
 
     fun build(maintenance: List<MaintenanceRecordEntity>, fuel: List<FuelRecordEntity>): PdfDocument {
-        // Anexos numerados na ordem em que aparecem no relatório
         val attachments = mutableListOf<Attachment>()
         val maintenanceAttach = mutableMapOf<Long, Int>()
         val fuelAttach = mutableMapOf<Long, Int>()
@@ -283,12 +261,10 @@ private class ReportBuilder(
         vehicleCard(maintenance.size)
         summary(maintenance, fuel)
 
-        // ── Manutenções
         section("Manutenções", "${maintenance.size} ${if (maintenance.size == 1) "registro" else "registros"}")
         if (maintenance.isEmpty()) notice("Nenhuma manutenção registrada para este veículo.")
         maintenance.forEach { maintenanceRow(it, maintenanceAttach[it.id]) }
 
-        // ── Abastecimentos (opcional)
         if (options.includeFuel) {
             y += 6f
             section("Abastecimentos", "${fuel.size} ${if (fuel.size == 1) "registro" else "registros"}")
@@ -296,7 +272,6 @@ private class ReportBuilder(
             else fuelTable(fuel, fuelAttach)
         }
 
-        // ── Comprovantes (opcional)
         if (options.includeReceipts) {
             if (attachments.isEmpty()) {
                 y += 6f
@@ -314,8 +289,6 @@ private class ReportBuilder(
         logo?.recycle()
         return doc
     }
-
-    // ─── Páginas ─────────────────────────────────────────────────────────────
 
     private fun newPage(first: Boolean = false) {
         if (pageNumber > 0) doc.finishPage(page)
@@ -343,7 +316,6 @@ private class ReportBuilder(
         c.drawText("Página $pageNumber", right, pageH - 22f, text(7.5f, muted, align = Paint.Align.RIGHT))
     }
 
-    /** Cabeçalho reduzido das páginas seguintes: a identidade aparece em todas. */
     private fun miniHeader() {
         drawLogo(m, y, 18f)
         c.drawText("AutoTech", m + 24f, y + 13f, text(11f, primary, bold = true))
@@ -385,7 +357,6 @@ private class ReportBuilder(
         val h = pad + photoH + 12f + statsH + pad
         card(t, h, 18f)
 
-        // Foto do veículo (RF-12) ou a logo como ilustração padrão
         val pr = RectF(m + pad, t + pad, m + pad + photoW, t + pad + photoH)
         val photo = decodeImage(VehiclePhotoStore.file(context, vehicle.id), 640)
         if (photo != null) {
@@ -397,7 +368,6 @@ private class ReportBuilder(
             c.drawText("Sem foto cadastrada", pr.centerX(), pr.centerY() + 38f, text(8f, muted, align = Paint.Align.CENTER))
         }
 
-        // Coluna da direita: nome, placa e odômetro
         val x = pr.right + 16f
         val colW = right - pad - x
         var ty = t + pad + 16f
@@ -411,8 +381,6 @@ private class ReportBuilder(
         subs.forEach {
             c.drawText(ellipsize(it, text(9f, muted), colW), x, ty, text(9f, muted)); ty += 13f
         }
-        // Base da coluna, alinhada ao pé da foto: placa e odômetro lado a lado
-        // (o texto acima vai no máximo até a linha 98, e a base começa na 112).
         val oTop = t + pad + photoH - 44f
         plate(x, oTop + 4f, vehicle.plate)
         val ox = x + 130f
@@ -423,7 +391,6 @@ private class ReportBuilder(
             ox + 12f, oTop + 35f, text(16f, white, bold = true)
         )
 
-        // Linha de dados
         val sy = t + pad + photoH + 12f
         round(RectF(m + pad, sy, right - pad, sy + statsH), field, 12f)
         val stats = listOf(
@@ -495,7 +462,6 @@ private class ReportBuilder(
         val leftX = m + pad + 34f + 10f
         val textW = right - pad - amountW - leftX
         val descPaint = text(9f, ink)
-        // RF-04: quando a mão de obra foi separada, o PDF mostra peças + mão de obra antes da descrição
         val laborLine = r.laborCents?.let { l ->
             "Peças ${money.format(com.autotech.android.domain.MaintenanceCost.parts(r.amountCents, l) ?: 0L)} + mão de obra ${money.format(l)}"
         }
@@ -526,8 +492,6 @@ private class ReportBuilder(
 
     private fun fuelTable(fuel: List<FuelRecordEntity>, attachments: Map<Long, Int>) {
         val withAttach = options.includeReceipts && attachments.isNotEmpty()
-        // RF-05: km/L só na linha do abastecimento em que o cálculo foi pedido,
-        // referente ao trecho desde o abastecimento imediatamente anterior
         val periods = FuelConsumption.periods(fuel.map { it.toFillUp() }).associateBy { it.fillId }
         val headers = buildList {
             add("Data"); add("KM"); add("Litros"); add("Preço / litro"); add("Total"); add("km/L")
@@ -572,7 +536,6 @@ private class ReportBuilder(
             }
             y += rowH
         }
-        // Linha de total
         if (y + 26f > bottom) newPage()
         round(RectF(m, y + 2f, right, y + 26f), field, 10f)
         c.drawText("Total", xs[0] + 10f, y + 18f, text(9f, ink, bold = true))
@@ -581,12 +544,6 @@ private class ReportBuilder(
         y += 34f
     }
 
-    // ─── Comprovantes ────────────────────────────────────────────────────────
-
-    /**
-     * Comprovantes de um registro: fotos reduzidas em grade (4 por linha, 16:9), para o relatório não
-     * crescer com cada foto; PDFs em páginas inteiras; outros tipos, só listados pelo nome.
-     */
     private fun attachmentGroup(a: Attachment) {
         val files = a.paths.map(::File)
         val images = files.filter { it.exists() && it.extension.lowercase(Locale.ROOT) in IMAGE_EXT }
@@ -613,7 +570,6 @@ private class ReportBuilder(
     private fun gridCellW(): Float = (cw - 2 * GRID_PAD - (GRID_COLS - 1) * GRID_GAP) / GRID_COLS
     private fun gridRowH(): Float = gridCellW() * 9f / 16f
 
-    /** Fotos inteiras (sem cortes) dentro de células 16:9, quatro por linha; quebra de página entre linhas. */
     private fun imageGrid(images: List<File>) {
         val cellW = gridCellW()
         val cellH = gridRowH()
@@ -700,7 +656,6 @@ private class ReportBuilder(
         }
     }
 
-    /** Imagem inteira, sem cortes, no espaço que sobra da página, dentro de um cartão branco. */
     private fun drawFit(bmp: Bitmap) {
         val pad = 10f
         val availW = cw - 2 * pad
@@ -714,8 +669,6 @@ private class ReportBuilder(
         c.drawBitmap(bmp, null, RectF(left, y + pad, left + w, y + pad + h), bitmapPaint)
         y += h + 2 * pad + 10f
     }
-
-    // ─── Desenho ─────────────────────────────────────────────────────────────
 
     private fun text(size: Float, color: Int, bold: Boolean = false, align: Paint.Align = Paint.Align.LEFT) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -763,7 +716,6 @@ private class ReportBuilder(
         c.drawBitmap(b, null, RectF(x, top, x + size, top + size), p)
     }
 
-    /** Preenche o retângulo cortando as sobras (como a foto no aplicativo). */
     private fun drawCropped(b: Bitmap, dst: RectF, radius: Float) {
         val scale = max(dst.width() / b.width, dst.height() / b.height)
         val sw = dst.width() / scale
@@ -811,7 +763,6 @@ private class ReportBuilder(
         return "${t.trimEnd()}…"
     }
 
-    /** Lê a imagem já reduzida e na orientação correta (fotos de câmera vêm giradas pelo EXIF). */
     private fun decodeImage(file: File, maxSide: Int): Bitmap? {
         if (!file.exists()) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

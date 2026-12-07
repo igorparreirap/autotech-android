@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CT03: consistência e integridade temporal do odômetro (RN-02, RN-05) e lista da revisão. */
+// #TCC teste automatico / odometro
 class OdometroTest {
 
     private fun d(m: Int, day: Int = 10) = java.util.Calendar.getInstance().apply { set(2026, m - 1, day, 12, 0, 0) }.timeInMillis

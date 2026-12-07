@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CT01: ciclos de manutenção e prioridade do alerta (RF-06, RF-11, RN-01, RN-04). */
+// #TCC teste automatico / motor de alertas / ciclo
 class CiclosManutencaoTest {
 
     private val now = System.currentTimeMillis()
@@ -79,7 +79,6 @@ class CiclosManutencaoTest {
         assertEquals(listOf(atual), restantes)
     }
 
-    // Tela inicial: 183.000 km, óleo a cada 10.000 km (feito aos 180.000) e correia a cada 60.000 km (feita aos 162.000)
     private val oleoECorreia = MaintenanceCycles.evaluate(183_000, listOf(
         CycleInput("oil", 10_000, null, 180_000, now), CycleInput("timing", 60_000, null, 162_000, now)), now)
 

@@ -44,7 +44,7 @@ import com.autotech.android.ui.theme.AtColors
 import com.autotech.android.util.VehiclePhotoStore
 import kotlinx.coroutines.launch
 
-/** Foto salva do veículo (ou null), recarregada sempre que alguma foto muda. */
+// #TCC foto do veiculo / mostrar / exibir
 @Composable
 fun rememberVehiclePhoto(vehicleId: Long): ImageBitmap? {
     val context = LocalContext.current
@@ -55,10 +55,7 @@ fun rememberVehiclePhoto(vehicleId: Long): ImageBitmap? {
     return photo
 }
 
-/**
- * Área do carro no cartão "Meu veículo": mostra a foto enviada pelo usuário ou,
- * sem foto, o carro desenhado padrão. O botão de câmera adiciona, troca ou remove a foto.
- */
+// #TCC foto do veiculo / area da foto na tela / RF-12
 @Composable
 fun VehiclePhotoStage(
     vehicleId: Long,
@@ -71,6 +68,7 @@ fun VehiclePhotoStage(
     var busy by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
+    // #TCC foto do veiculo / escolher da galeria / inserir / seletor de imagem
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {

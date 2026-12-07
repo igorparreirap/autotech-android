@@ -7,9 +7,9 @@ import androidx.room.Query
 import com.autotech.android.data.local.entity.PendingMaintenanceEntity
 import kotlinx.coroutines.flow.Flow
 
+// #TCC consulta sql / servicos pendentes / dao
 @Dao
 interface PendingMaintenanceDao {
-    /** Marcar de novo o mesmo item substitui a pendência anterior. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(item: PendingMaintenanceEntity): Long
 

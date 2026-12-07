@@ -2,23 +2,19 @@ package com.autotech.android.domain
 
 import kotlin.math.abs
 
-/** RN-06: comparação de custo entre etanol e gasolina (RF-13). */
+// #TCC comparador de combustivel / etanol ou gasolina / regra dos 70% / RN-06
 object FuelComparison {
 
-    /** O etanol compensa se custar até 70% do preço da gasolina. */
     const val ETHANOL_LIMIT = 0.70
 
     enum class Verdict { ETHANOL, GASOLINE, EQUIVALENT }
 
     data class Result(
         val verdict: Verdict,
-        /** preço do etanol ÷ preço da gasolina */
         val ratio: Double,
-        /** maior preço do etanol que ainda compensa para a gasolina informada */
         val maxEthanolPrice: Double
     )
 
-    /** Retorna null enquanto algum dos preços não for válido (maior que zero). */
     fun compare(gasolinePrice: Double?, ethanolPrice: Double?): Result? {
         val g = gasolinePrice?.takeIf { it > 0 } ?: return null
         val e = ethanolPrice?.takeIf { it > 0 } ?: return null

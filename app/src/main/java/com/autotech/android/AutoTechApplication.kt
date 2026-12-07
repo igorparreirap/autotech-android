@@ -8,6 +8,7 @@ import com.autotech.android.work.ReminderNotifier
 import com.autotech.android.data.local.AutoTechDatabase
 import com.google.android.libraries.places.api.Places
 
+// #TCC app / inicializacao / application
 class AutoTechApplication : Application() {
 
     val database: AutoTechDatabase by lazy { AutoTechDatabase.build(this) }
@@ -20,11 +21,13 @@ class AutoTechApplication : Application() {
     var currentUserId: Long? = null
         private set
 
+    // #TCC sessao do usuario / manter logado
     fun restoreSession() {
         val id = sessionPrefs.getLong("userId", -1L)
         currentUserId = if (id >= 0) id else null
     }
 
+    // #TCC sessao do usuario / entrar e sair / logout
     fun setSession(userId: Long?) {
         currentUserId = userId
         sessionPrefs.edit().apply {
@@ -41,11 +44,7 @@ class AutoTechApplication : Application() {
         initReminders()
     }
 
-    /**
-     * RF-06: canal de notificações, verificação periódica (avisos por tempo, com o app fechado)
-     * e verificação imediata sempre que odômetro, manutenções, ciclos ou abastecimentos mudam
-     * (avisos por quilometragem).
-     */
+    // #TCC motor de alertas / iniciar / verificar quando o banco muda
     private fun initReminders() {
         ReminderNotifier.createChannel(this)
         AlertScheduler.enqueuePeriodic(this)
@@ -60,6 +59,7 @@ class AutoTechApplication : Application() {
         )
     }
 
+    // #TCC mapa / iniciar google places / chave
     private fun initPlaces() {
         if (Places.isInitialized()) return
         val apiKey = packageManager

@@ -61,10 +61,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * RF-10: visualizador do relatório dentro do aplicativo, com as opções de
- * compartilhar (WhatsApp, e-mail...) e de abrir em outro leitor de PDF.
- */
+// #TCC pdf / visualizar no app
 @Composable
 fun PdfViewerScreen(path: String, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -116,7 +113,6 @@ fun PdfViewerScreen(path: String, onBack: () -> Unit) {
                 .weight(1f)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
-                // Dois dedos: ampliar/reduzir. Com zoom, um dedo também arrasta para os lados.
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)

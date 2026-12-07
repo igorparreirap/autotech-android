@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+// #TCC tabela / usuarios
 @Entity(
     tableName = "users",
     indices = [Index(value = ["email"], unique = true)]

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Valores em dinheiro guardados em centavos (RF-04, RF-05, RF-08). */
+// #TCC teste automatico / dinheiro
 class DinheiroTest {
 
     @Test
@@ -34,7 +34,6 @@ class DinheiroTest {
 
     @Test
     fun `soma em centavos nao perde valor`() {
-        // em Double, 0.1 + 0.2 = 0.30000000000000004; em centavos a soma é exata
         val soma = listOf("0,10", "0,20").sumOf { Money.parseCents(it)!! }
         assertEquals(30L, soma)
         assertEquals("0.30", Money.toReais(soma).toPlainString())

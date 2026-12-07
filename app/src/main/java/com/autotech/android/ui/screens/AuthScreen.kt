@@ -74,6 +74,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+// #TCC login / tela de login e cadastro
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) {
@@ -91,6 +92,7 @@ fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) 
 
     val credentialManager = remember { CredentialManager.create(context) }
 
+    // #TCC login / botao entrar / botao criar conta
     fun submit() {
         scope.launch {
             loading = true
@@ -111,6 +113,7 @@ fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) 
         }
     }
 
+    // #TCC login google / credential manager / conta google
     fun signInWithGoogle() {
         scope.launch {
             val clientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
@@ -121,8 +124,6 @@ fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) 
             loading = true
             error = null
             try {
-                // Fluxo do botão "Continuar com o Google": abre o seletor de contas
-                // do Google (e permite adicionar uma conta, se não houver nenhuma).
                 val signInOption = GetSignInWithGoogleOption.Builder(clientId).build()
                 val request = GetCredentialRequest.Builder()
                     .addCredentialOption(signInOption)
@@ -135,8 +136,6 @@ fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) 
                 if (credential is CustomCredential &&
                     credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
                 ) {
-                    // RNF-02: o token do Google é usado só aqui, para identificar o usuário, e não é
-                    // gravado em lugar nenhum; da sessão guarda-se apenas o id interno (SharedPreferences privado).
                     val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
                     app.graph.authRepository.signInWithGoogle(
                         email = googleCred.id,
@@ -152,13 +151,10 @@ fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) 
                     error = "Tipo de credencial não suportado."
                 }
             } catch (_: GetCredentialCancellationException) {
-                // cancelado pelo usuário — não exibe erro
             } catch (e: NoCredentialException) {
                 error = "Nenhuma conta Google disponível neste dispositivo. " +
                     "Detalhe: ${e.localizedMessage}"
             } catch (e: GetCredentialException) {
-                // Erro mais comum em desenvolvimento: SHA-1 do app ou Client ID Web
-                // diferentes dos cadastrados no Google Cloud (código 10 / 28444).
                 error = "Falha no login com Google (${e.type}). Confira o Client ID Web, " +
                     "o SHA-1 do app no Google Cloud e se seu e-mail está como usuário de teste. " +
                     "Detalhe: ${e.localizedMessage}"
@@ -179,7 +175,6 @@ fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) 
                     .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Build de depuração: o toque longo no logo carrega a conta e os dados de teste (util/DebugSeed)
                 Box(
                     Modifier.combinedClickable(
                         onClick = {},
@@ -262,7 +257,6 @@ fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) 
                             }
                         }
                     )
-                    // RF-01: recuperação de senha por código enviado ao e-mail
                     if (!registerMode) {
                         androidx.compose.material3.TextButton(
                             onClick = { onForgotPassword(email.trim()) },
@@ -305,6 +299,7 @@ fun AuthScreen(onSignedIn: () -> Unit, onForgotPassword: (String) -> Unit = {}) 
     }
 }
 
+// #TCC login google / botao continuar com google
 @Composable
 private fun GoogleButton(enabled: Boolean, onClick: () -> Unit) {
     androidx.compose.material3.Surface(
@@ -321,7 +316,6 @@ private fun GoogleButton(enabled: Boolean, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // "G" nas cores oficiais do Google (azul dominante)
             Text("G", color = Color(0xFF4285F4), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Spacer(Modifier.width(12.dp))
             Text("Continuar com o Google", color = Color(0xFF1F1F1F), fontSize = 14.sp, fontWeight = FontWeight.Medium)

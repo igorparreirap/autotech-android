@@ -43,7 +43,6 @@ import com.autotech.android.util.ReceiptFileStore
 import kotlinx.coroutines.launch
 import java.io.File
 
-/** Linha com caixa de seleção (ex.: "Mesmo KM para o serviço e o registro"). */
 @Composable
 fun AtCheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
@@ -66,11 +65,7 @@ fun AtCheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
-/**
- * RF-04 / RF-05: anexos de comprovante. Aceita qualquer tipo de arquivo e vários de uma vez
- * (fotos da bomba e do painel, nota fiscal...). Mostra o nome original de cada um e o nome
- * padronizado com que será guardado ao salvar o registro.
- */
+// #TCC comprovante / anexar / nota fiscal
 @Composable
 fun ReceiptAttachments(
     pending: List<PendingReceipt>,
@@ -115,7 +110,6 @@ fun ReceiptAttachments(
         }
         AtPillButton(
             if (pending.isEmpty()) "Anexar comprovantes" else "Anexar mais arquivos",
-            // qualquer tipo de arquivo: foto, PDF, XML da nota fiscal...
             { picker.launch("*/*") },
             Modifier.fillMaxWidth(),
             style = AtButtonStyle.Soft,
@@ -131,10 +125,7 @@ fun ReceiptAttachments(
     }
 }
 
-/**
- * Botão de comprovante nas listas de histórico: com um arquivo, abre direto; com vários,
- * mostra a lista para o usuário escolher qual abrir.
- */
+// #TCC comprovante / botao abrir
 @Composable
 fun ReceiptOpenButton(paths: List<String>) {
     if (paths.isEmpty()) return

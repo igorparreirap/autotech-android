@@ -16,11 +16,11 @@ import com.autotech.android.work.ReminderNotifier
 import com.autotech.android.ui.theme.AtColors
 import com.autotech.android.ui.theme.AutoTechTheme
 
+// #TCC app / tela principal / activity
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleNotification(intent)
-        // Ícones escuros nas barras do sistema, combinando com o fundo claro do layout.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         handleNotification(intent)
     }
 
-    /** RF-06: ao tocar na notificação, abre o histórico de manutenções do veículo. */
+    // #TCC app / abrir pela notificacao
     private fun handleNotification(intent: Intent?) {
         val id = intent?.getLongExtra(ReminderNotifier.EXTRA_VEHICLE_ID, -1L) ?: -1L
         if (id > 0) {

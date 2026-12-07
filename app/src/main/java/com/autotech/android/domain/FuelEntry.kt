@@ -1,20 +1,14 @@
 package com.autotech.android.domain
 
-/** RF-05: combustível colocado no abastecimento de um veículo flex. */
 enum class FuelChoice(val label: String) {
     ETHANOL("Etanol"),
     GASOLINE("Gasolina"),
     BOTH("Os dois")
 }
 
-/** Litros totais e, quando se sabe, quanto foi de etanol e quanto foi de gasolina. */
 data class FuelLiters(val total: Double, val ethanol: Double?, val gasoline: Double?)
 
-/**
- * RF-05: monta os litros do abastecimento. Em veículo flex o combustível é obrigatório, para que o
- * consumo saiba com o que o carro rodou: só etanol, só gasolina ou os dois (com os litros de cada um).
- * Nos demais veículos vale só o total.
- */
+// #TCC abastecimento / litros / etanol e gasolina / flex
 object FuelEntry {
 
     fun liters(isFlex: Boolean, choice: FuelChoice?, liters: Double?, ethanol: Double?, gasoline: Double?): Result<FuelLiters> {
@@ -38,11 +32,7 @@ object FuelEntry {
     private fun fail(message: String): Result<FuelLiters> = Result.failure(IllegalArgumentException(message))
 }
 
-/**
- * Formato antigo dos comprovantes (banco até a versão 9): os caminhos ficavam juntos num só campo,
- * um por linha. Desde a versão 10 cada arquivo é uma linha da tabela receipts; este objeto só é usado
- * pela migração 9 -> 10, para separar os caminhos já gravados.
- */
+// #TCC comprovante / lista do registro
 object ReceiptPaths {
 
     private const val SEPARATOR = "\n"

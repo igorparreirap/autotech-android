@@ -7,14 +7,11 @@ import com.autotech.android.data.repository.MaintenanceRepository
 import com.autotech.android.data.repository.PlateLookupRepository
 import com.autotech.android.data.repository.VehicleRepository
 
-/**
- * Grafo simples de dependências (Clean Architecture — camada de apresentação injeta via app).
- */
+// #TCC arquitetura / camadas / injecao de dependencia
 class AppGraph(application: AutoTechApplication) {
 
     private val db = application.database
 
-    /** RF02: consulta de veículo pela placa (SimplesAPI) com cache local. */
     val plateLookupRepository = PlateLookupRepository(
         api = NetworkModule.simplesApi(logDebug = BuildConfig.DEBUG),
         cacheDao = db.plateLookupCacheDao(),
@@ -30,7 +27,6 @@ class AppGraph(application: AutoTechApplication) {
 
     val authRepository = AuthRepository(db.userDao())
 
-    /** RF-01: recuperação de senha por código enviado ao e-mail (EmailJS). */
     val passwordResetRepository = com.autotech.android.data.repository.PasswordResetRepository(
         context = application,
         userDao = db.userDao(),

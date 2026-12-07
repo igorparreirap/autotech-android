@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CT04: abastecimento (RF-05): combustível informado, consumo tanque a tanque e comprovantes. */
+// #TCC teste automatico / consumo
 class ConsumoCombustivelTest {
 
     private val d = 1_000L
@@ -106,8 +106,6 @@ class ConsumoCombustivelTest {
     fun `sem periodos nao ha media`() {
         assertNull(FuelConsumption.summarize(emptyList()).overall)
     }
-
-    // ── Combustível do abastecimento flex e vários comprovantes por registro
 
     @Test
     fun `flex sem escolher o combustivel e recusado`() {

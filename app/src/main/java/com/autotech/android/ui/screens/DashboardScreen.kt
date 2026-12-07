@@ -100,9 +100,6 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 
-// ─── Modelo da tela ──────────────────────────────────────────────────────────
-// Os cálculos ficam no domínio (domain/SpendingAnalytics); aqui só ficam rótulos e cores.
-
 private enum class Period(val label: String, val kind: SpendPeriod) {
     MONTH("Este mês", SpendPeriod.CURRENT_MONTH),
     SIX("6 meses", SpendPeriod.LAST_SIX_MONTHS),
@@ -115,8 +112,6 @@ private enum class Grouping(val label: String, val kind: SpendGrouping) {
     MONTH("Mês", SpendGrouping.MONTH), YEAR("Ano", SpendGrouping.YEAR), KM("KM", SpendGrouping.KM)
 }
 
-/** Barra do gráfico: valores do domínio + rótulos para a tela. */
-/** Barra do gráfico; valores em centavos (ver domain/Money). */
 private data class Bucket(val label: String, val fullLabel: String, val maintenance: Long, val fuel: Long) {
     val total: Long get() = maintenance + fuel
 }
@@ -148,7 +143,6 @@ private fun compactMoney(v: Double): String = when {
     else -> String.format(PT_BR, "R$ %.0f", v)
 }
 
-/** Converte os grupos calculados no domínio em barras com rótulos. */
 private fun labelBuckets(raw: List<SpendBucket>, grouping: Grouping, start: Long, end: Long): List<Bucket> {
     val multiYear = SpendingAnalytics.yearOf(start) != SpendingAnalytics.yearOf(end)
     val shortFmt = SimpleDateFormat(if (multiYear) "MMM yy" else "MMM", PT_BR)
@@ -173,14 +167,7 @@ private fun labelBuckets(raw: List<SpendBucket>, grouping: Grouping, start: Long
 private fun pctText(delta: Double): String =
     (if (delta >= 0) "▲ " else "▼ ") + String.format(PT_BR, "%.0f%%", abs(delta))
 
-// ─── Tela ────────────────────────────────────────────────────────────────────
-
-/**
- * RF-08: painel financeiro com filtros por veículo e período, indicadores com variação em
- * relação ao período anterior, gráfico de barras interativo (por mês, ano ou quilometragem),
- * gráfico de rosca por categoria com tabela, resumo e últimos lançamentos.
- * Usa sempre a data do serviço ou do abastecimento. Os cálculos ficam em domain/SpendingAnalytics.
- */
+// #TCC painel financeiro / tela / dashboard / gastos / RF-08
 @Composable
 fun DashboardScreen(
     userId: Long,
@@ -191,7 +178,6 @@ fun DashboardScreen(
     var entries by remember { mutableStateOf<List<Expense>>(emptyList()) }
 
     LaunchedEffect(userId) {
-        // inclui veículos excluídos que mantiveram o histórico (RF-03)
         val vs = app.graph.vehicleRepository.listAllVehicles(userId)
         entries = vs.flatMap { v ->
             app.graph.maintenanceRepository.listForPdf(v.id).map { it.toExpense() } +
@@ -208,7 +194,6 @@ fun DashboardScreen(
     var showCustom by remember { mutableStateOf(false) }
 
     val vs = vehicles
-    // por quilometragem só faz sentido com um veículo (cada carro tem o próprio odômetro)
     val singleVehicle = vehicleFilter != null || (vs?.size ?: 0) == 1
     val effGrouping = if (grouping == Grouping.KM && !singleVehicle) Grouping.MONTH else grouping
 
@@ -249,7 +234,6 @@ fun DashboardScreen(
             }
 
             else -> {
-                // ── Filtros ──────────────────────────────────────────────────
                 Reveal(0) {
                     Column {
                         Row(
@@ -280,7 +264,6 @@ fun DashboardScreen(
                     }
                 }
 
-                // ── Indicadores (cartões do topo) ────────────────────────────
                 Reveal(1) {
                     val total = filtered.sumOf { it.amountCents }
                     val maint = filtered.filter { !it.isFuel }.sumOf { it.amountCents }
@@ -312,7 +295,6 @@ fun DashboardScreen(
                     }
                 }
 
-                // ── Gráfico de barras ────────────────────────────────────────
                 Reveal(2) {
                     AtCard(Modifier.fillMaxWidth()) {
                         AtCardTitle(
@@ -354,9 +336,6 @@ fun DashboardScreen(
                                 mutableIntStateOf(buckets.indexOfLast { it.total > 0 }.coerceAtLeast(0))
                             }
                             val idx = selected.coerceIn(0, buckets.lastIndex)
-                            // "balão" do item selecionado
-                            // O conteúdo animado recebe os dados da barra (e não a posição): ao trocar o
-                            // período a lista muda de tamanho, e ler a barra antiga pela posição travava o app.
                             AnimatedContent(
                                 targetState = buckets[idx] to buckets.getOrNull(idx - 1),
                                 transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
@@ -397,7 +376,6 @@ fun DashboardScreen(
                     }
                 }
 
-                // ── Rosca por categoria + tabela ─────────────────────────────
                 Reveal(3) {
                     val cats = SpendingAnalytics.byCategory(filtered)
                     val top = cats.take(5).toMutableList()
@@ -465,7 +443,6 @@ fun DashboardScreen(
                     }
                 }
 
-                // ── Resumo rápido ────────────────────────────────────────────
                 Reveal(4) {
                     val fills = filtered.filter { it.isFuel }
                     val maints = filtered.filter { !it.isFuel }
@@ -483,7 +460,6 @@ fun DashboardScreen(
                     }
                 }
 
-                // ── Últimos lançamentos ──────────────────────────────────────
                 Reveal(5) {
                     val dfl = SimpleDateFormat("dd/MM/yyyy", PT_BR)
                     val names = vs.associate { it.id to it.shortName }
@@ -540,8 +516,6 @@ fun DashboardScreen(
     }
 }
 
-// ─── Componentes do painel ───────────────────────────────────────────────────
-
 @Composable
 private fun KpiCard(
     icon: ImageVector,
@@ -567,7 +541,6 @@ private fun KpiCard(
         Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium), maxLines = 1)
         Spacer(Modifier.height(4.dp))
         if (delta != null) {
-            // gasto maior que no período anterior = vermelho; menor = azul
             Row {
                 Text(pctText(delta), style = MaterialTheme.typography.labelMedium, color = if (delta > 0) AtColors.Danger else AtColors.Primary)
                 Text(" vs anterior", style = MaterialTheme.typography.labelMedium, color = AtColors.Muted)
@@ -580,14 +553,13 @@ private fun KpiCard(
 
 private val CHART_H = 170.dp
 
+// #TCC painel financeiro / grafico de barras
 @Composable
 private fun BarChart(buckets: List<Bucket>, selected: Int, onSelect: (Int) -> Unit) {
-    // escala em reais; as barras vêm em centavos
     val top = niceCeil(buckets.maxOf { it.total } / 100.0)
     val scroll = rememberScrollState()
     LaunchedEffect(buckets.size) { scroll.animateScrollTo(scroll.maxValue) }
     Row(Modifier.fillMaxWidth()) {
-        // eixo Y
         Column(
             Modifier
                 .height(CHART_H)
@@ -602,7 +574,6 @@ private fun BarChart(buckets: List<Bucket>, selected: Int, onSelect: (Int) -> Un
             val n = buckets.size
             val gap = 8.dp
             val barW: Dp = maxOf(26.dp, (maxWidth - gap * (n - 1)) / n).coerceAtMost(54.dp)
-            // linhas de grade tracejadas
             Canvas(
                 Modifier
                     .fillMaxWidth()
@@ -660,6 +631,7 @@ private fun BarChart(buckets: List<Bucket>, selected: Int, onSelect: (Int) -> Un
     }
 }
 
+// #TCC painel financeiro / grafico de categorias / pizza
 @Composable
 private fun Donut(slices: List<Slice>, centerTop: String, centerMain: String) {
     val progress = remember(slices) { Animatable(0f) }

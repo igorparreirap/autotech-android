@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.autotech.android.domain.FuelType
 import com.autotech.android.ui.theme.AtColors
 
-/** RF-03: escolha do combustível em grade 2 x 2 (Flex, Gasolina, Diesel, Híbrido). */
+// #TCC combustivel / escolher
 @Composable
 fun FuelTypePicker(selected: FuelType?, onSelect: (FuelType) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

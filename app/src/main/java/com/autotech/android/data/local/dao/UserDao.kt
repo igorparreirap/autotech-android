@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.autotech.android.data.local.entity.UserEntity
 
+// #TCC consulta sql / usuarios / dao
 @Dao
 interface UserDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -17,11 +18,9 @@ interface UserDao {
     @Query("SELECT * FROM users WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): UserEntity?
 
-    /** RF-01: nova senha (já em hash) após a recuperação por e-mail. */
     @Query("UPDATE users SET passwordHash = :hash WHERE id = :id")
     suspend fun updatePassword(id: Long, hash: String)
 
-    /** Carga de teste (somente depuração): troca o e-mail da conta de teste quando ele muda no local.properties. */
     @Query("UPDATE users SET email = :email WHERE id = :id")
     suspend fun updateEmail(id: Long, email: String)
 }
