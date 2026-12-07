@@ -6,6 +6,7 @@ import androidx.room.Query
 import com.autotech.android.data.local.entity.FuelRecordEntity
 import kotlinx.coroutines.flow.Flow
 
+// #TCC consulta sql / abastecimentos / dao
 @Dao
 interface FuelDao {
     @Insert

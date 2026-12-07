@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CT09: combustível informado pela consulta de placa e nome do veículo (RF-02, RF-03). */
+// #TCC teste automatico / veiculo
 class DadosVeiculoTest {
 
     @Test

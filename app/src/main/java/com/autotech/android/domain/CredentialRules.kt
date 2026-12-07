@@ -1,9 +1,6 @@
 package com.autotech.android.domain
 
-/**
- * RF01: validação das credenciais próprias antes de qualquer acesso ao banco.
- * Impede cadastro e login com campos vazios ou e-mail malformado.
- */
+// #TCC login / validar email e senha
 object CredentialRules {
 
     const val MIN_PASSWORD_LENGTH = 6
@@ -14,7 +11,6 @@ object CredentialRules {
 
     fun isValidEmail(raw: String): Boolean = EMAIL_REGEX.matches(normalizeEmail(raw))
 
-    /** RF-01: nova senha na recuperação (mesmas regras do cadastro + confirmação). */
     fun validateNewPassword(password: String, confirmation: String): Result<Unit> = when {
         password.length < MIN_PASSWORD_LENGTH ->
             Result.failure(IllegalArgumentException("A senha deve ter pelo menos $MIN_PASSWORD_LENGTH caracteres."))

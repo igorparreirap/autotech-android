@@ -3,13 +3,8 @@ package com.autotech.android.domain
 import java.text.Normalizer
 import java.util.Locale
 
-/** Parte do carro que agrupa os itens de manutenção (RF-04). */
 data class MaintenanceCategory(val key: String, val label: String)
 
-/**
- * Item de manutenção. [main] = aparece entre os principais da categoria.
- * [fuels] = só aparece para esses combustíveis (null = para todos).
- */
 data class MaintenanceItem(
     val key: String,
     val label: String,
@@ -18,13 +13,7 @@ data class MaintenanceItem(
     val fuels: Set<FuelType>? = null
 )
 
-/**
- * RF-04: catálogo de manutenção organizado por parte do carro. Em cada parte, os itens principais vêm
- * primeiro e depois a lista completa dos itens comuns de troca. O usuário ainda pode criar um item
- * próprio em qualquer parte ("Outro"); ele é guardado com o nome digitado e passa a ter ciclo,
- * avisos e histórico separados, como os itens da lista.
- * As chaves antigas (oil, brake, tire, battery, timing, review, other) continuam válidas.
- */
+// #TCC manutencao / catalogo de itens / pecas / categorias
 object MaintenanceCatalog {
 
     const val CUSTOM_PREFIX = "custom:"
@@ -49,7 +38,6 @@ object MaintenanceCatalog {
     )
 
     val items: List<MaintenanceItem> = listOf(
-        // ── Motor
         MaintenanceItem("oil", "Óleo do motor e filtro", "motor", main = true),
         MaintenanceItem("air_filter", "Filtro de ar do motor", "motor", main = true),
         MaintenanceItem("fuel_filter", "Filtro de combustível", "motor", main = true),
@@ -73,7 +61,6 @@ object MaintenanceCatalog {
         MaintenanceItem("head_gasket", "Junta do cabeçote", "motor"),
         MaintenanceItem("lambda", "Sonda lambda", "motor"),
         MaintenanceItem("engine_mounts", "Coxins do motor", "motor"),
-        // ── Câmbio e embreagem
         MaintenanceItem("gearbox_oil", "Óleo do câmbio", "cambio", main = true),
         MaintenanceItem("clutch_kit", "Kit de embreagem", "cambio", main = true),
         MaintenanceItem("clutch_fluid", "Fluido da embreagem", "cambio", main = true),
@@ -84,7 +71,6 @@ object MaintenanceCatalog {
         MaintenanceItem("cv_joint", "Junta homocinética", "cambio"),
         MaintenanceItem("cv_boot", "Coifa da homocinética", "cambio"),
         MaintenanceItem("diff_oil", "Óleo do diferencial", "cambio"),
-        // ── Escapamento
         MaintenanceItem("exhaust_rear", "Silencioso traseiro do escapamento (ponteira)", "escapamento", main = true),
         MaintenanceItem("exhaust_mid", "Silencioso intermediário do escapamento", "escapamento", main = true),
         MaintenanceItem("catalyst", "Catalisador", "escapamento", main = true),
@@ -93,7 +79,6 @@ object MaintenanceCatalog {
         MaintenanceItem("exhaust_mounts", "Coxins e abraçadeiras do escapamento", "escapamento"),
         MaintenanceItem("exhaust_manifold", "Coletor de escapamento", "escapamento"),
         MaintenanceItem("dpf", "Filtro de partículas (DPF)", "escapamento", fuels = DIESEL),
-        // ── Freios
         MaintenanceItem("brake", "Revisão dos freios", "freios", main = true),
         MaintenanceItem("brake_pads_front", "Pastilhas de freio dianteiras", "freios", main = true),
         MaintenanceItem("brake_fluid", "Fluido de freio", "freios", main = true),
@@ -106,7 +91,6 @@ object MaintenanceCatalog {
         MaintenanceItem("brake_hoses", "Flexíveis de freio", "freios"),
         MaintenanceItem("handbrake", "Freio de mão (cabo / regulagem)", "freios"),
         MaintenanceItem("abs_sensor", "Sensor do ABS", "freios"),
-        // ── Suspensão e direção
         MaintenanceItem("shocks_front", "Amortecedores dianteiros", "suspensao", main = true),
         MaintenanceItem("shocks_rear", "Amortecedores traseiros", "suspensao", main = true),
         MaintenanceItem("shock_kit", "Kit batente e coxim do amortecedor", "suspensao", main = true),
@@ -120,7 +104,6 @@ object MaintenanceCatalog {
         MaintenanceItem("steering_rack", "Caixa de direção", "suspensao"),
         MaintenanceItem("power_steering_fluid", "Fluido da direção hidráulica", "suspensao"),
         MaintenanceItem("wheel_bearing", "Rolamento de roda", "suspensao"),
-        // ── Pneus e rodas
         MaintenanceItem("tire", "Troca de pneus", "pneus", main = true),
         MaintenanceItem("rotation", "Rodízio de pneus", "pneus", main = true),
         MaintenanceItem("alignment", "Alinhamento", "pneus", main = true),
@@ -130,7 +113,6 @@ object MaintenanceCatalog {
         MaintenanceItem("spare", "Estepe", "pneus"),
         MaintenanceItem("wheel_repair", "Reparo / desempeno de rodas", "pneus"),
         MaintenanceItem("tpms", "Sensor de pressão dos pneus", "pneus"),
-        // ── Elétrica e bateria
         MaintenanceItem("battery", "Bateria", "eletrica", main = true),
         MaintenanceItem("headlight_bulbs", "Lâmpadas dos faróis", "eletrica", main = true),
         MaintenanceItem("alternator", "Alternador", "eletrica"),
@@ -140,7 +122,6 @@ object MaintenanceCatalog {
         MaintenanceItem("headlight_aim", "Regulagem dos faróis", "eletrica"),
         MaintenanceItem("key_battery", "Bateria da chave / controle", "eletrica"),
         MaintenanceItem("horn", "Buzina", "eletrica"),
-        // ── Ar-condicionado
         MaintenanceItem("cabin_filter", "Filtro de cabine (ar-condicionado)", "ar", main = true),
         MaintenanceItem("ac_cleaning", "Higienização do ar-condicionado", "ar", main = true),
         MaintenanceItem("ac_gas", "Recarga de gás do ar-condicionado", "ar", main = true),
@@ -148,7 +129,6 @@ object MaintenanceCatalog {
         MaintenanceItem("ac_condenser", "Condensador", "ar"),
         MaintenanceItem("ac_belt", "Correia do compressor", "ar"),
         MaintenanceItem("blower", "Ventilador interno", "ar"),
-        // ── Funilaria e pintura
         MaintenanceItem("body_repair", "Reparo de lataria", "funilaria", main = true),
         MaintenanceItem("paint", "Pintura", "funilaria", main = true),
         MaintenanceItem("polish", "Polimento e cristalização", "funilaria", main = true),
@@ -157,7 +137,6 @@ object MaintenanceCatalog {
         MaintenanceItem("mirror", "Retrovisor", "funilaria"),
         MaintenanceItem("rust", "Tratamento de ferrugem", "funilaria"),
         MaintenanceItem("headlight_polish", "Polimento dos faróis", "funilaria"),
-        // ── Vidros e acessórios
         MaintenanceItem("wipers", "Palhetas do limpador", "vidros", main = true),
         MaintenanceItem("windshield", "Para-brisa", "vidros", main = true),
         MaintenanceItem("side_glass", "Vidro lateral / traseiro", "vidros"),
@@ -165,7 +144,6 @@ object MaintenanceCatalog {
         MaintenanceItem("washer", "Reservatório e esguicho do lavador", "vidros"),
         MaintenanceItem("locks", "Fechaduras e travas", "vidros"),
         MaintenanceItem("film", "Película", "vidros"),
-        // ── Revisão e inspeção
         MaintenanceItem("review", "Revisão periódica", "revisao", main = true),
         MaintenanceItem("checkup", "Check-up antes de viagem", "revisao", main = true),
         MaintenanceItem("inspection", "Vistoria / inspeção veicular", "revisao"),
@@ -174,31 +152,27 @@ object MaintenanceCatalog {
 
     private val byKey = items.associateBy { it.key }
 
-    /** Itens de revisão: quando o item principal é uma revisão, o usuário marca o que foi feito nela. */
     val REVIEW_KEYS = setOf("review", "checkup")
 
-    /** Itens sugeridos para marcar numa revisão (os que não valem para o combustível ficam de fora). */
     private val REVIEW_CHECKLIST = listOf(
         "oil", "air_filter", "fuel_filter", "cabin_filter", "spark_plugs", "water_separator",
         "coolant", "brake_fluid", "brake_pads_front", "rotation", "alignment", "balancing", "wipers"
     )
 
+    // #TCC manutencao / revisao periodica / checklist
     fun reviewChecklist(fuel: FuelType?): List<MaintenanceItem> =
         REVIEW_CHECKLIST.mapNotNull { byKey[it] }.filter { fuel == null || it.fuels == null || fuel in it.fuels }
 
-    /** Itens da categoria visíveis para o combustível do veículo (combustível desconhecido = todos). */
     fun visibleItems(category: String, fuel: FuelType?): List<MaintenanceItem> =
         items.filter { it.category == category && (fuel == null || it.fuels == null || fuel in it.fuels) }
 
-    /** Principais da categoria, na ordem de prioridade do catálogo. */
     fun mainItems(category: String, fuel: FuelType?): List<MaintenanceItem> =
         visibleItems(category, fuel).filter { it.main }
 
-    /** Demais itens comuns de troca da categoria, em ordem alfabética. */
     fun otherItems(category: String, fuel: FuelType?): List<MaintenanceItem> =
         visibleItems(category, fuel).filterNot { it.main }.sortedBy { plain(it.label) }
 
-    /** Busca pelo nome em todas as partes do carro (sem diferenciar acentos e maiúsculas). */
+    // #TCC manutencao / buscar item
     fun search(query: String, fuel: FuelType?): List<MaintenanceItem> {
         val q = plain(query).trim()
         if (q.isEmpty()) return emptyList()
@@ -207,14 +181,13 @@ object MaintenanceCatalog {
 
     fun isCustom(key: String): Boolean = key.startsWith(CUSTOM_PREFIX)
 
-    /** Chave de um item criado pelo usuário: custom:<categoria>:<nome>. Null se o nome estiver vazio. */
+    // #TCC manutencao / item personalizado / outro
     fun customKey(category: String, name: String): String? {
         val clean = name.trim().replace(Regex("\\s+"), " ").take(MAX_NAME)
         if (clean.isEmpty()) return null
         return "$CUSTOM_PREFIX$category:" + clean.replaceFirstChar { it.titlecase(Locale("pt", "BR")) }
     }
 
-    /** Reaproveita um item próprio já usado com o mesmo nome (sem diferenciar maiúsculas e acentos). */
     fun customKey(category: String, name: String, existing: Collection<String>): String? {
         val key = customKey(category, name) ?: return null
         return existing.firstOrNull { isCustom(it) && categoryOf(it) == category && plain(label(it)) == plain(label(key)) } ?: key
@@ -225,7 +198,6 @@ object MaintenanceCatalog {
         else -> byKey[key]?.category
     }
 
-    /** Nome da parte do carro ("Motor", "Freios"...); "Outros" para registros antigos sem categoria. */
     fun categoryLabel(key: String): String =
         categoryOf(key)?.let { c -> categories.firstOrNull { it.key == c }?.label } ?: "Outros"
 

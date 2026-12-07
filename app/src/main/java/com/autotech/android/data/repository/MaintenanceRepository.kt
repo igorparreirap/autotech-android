@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
+// #TCC manutencao / repositorio
 class MaintenanceRepository(
     private val maintenanceDao: MaintenanceDao,
     private val vehicleDao: VehicleDao,
@@ -22,17 +23,14 @@ class MaintenanceRepository(
     fun observeRecords(vehicleId: Long): Flow<List<MaintenanceRecordEntity>> =
         maintenanceDao.observeByVehicle(vehicleId)
 
-    /** RF-04: comprovantes de cada manutenção do veículo (id do registro -> caminhos, na ordem anexada). */
+    // #TCC comprovante / lista das manutencoes
     fun observeReceipts(vehicleId: Long): Flow<Map<Long, List<String>>> =
         receiptDao.observeMaintenanceByVehicle(vehicleId).map { l -> l.groupBy({ it.maintenanceRecordId ?: 0L }, { it.path }) }
 
     suspend fun listReceipts(vehicleId: Long): Map<Long, List<String>> =
         receiptDao.listMaintenanceByVehicle(vehicleId).groupBy({ it.maintenanceRecordId ?: 0L }, { it.path })
 
-    /**
-     * [updateVehicleOdometerTo]: KM atual do veículo, quando o usuário o informou ou marcou que o KM do
-     * serviço é o atual; null quando não sabe (o odômetro não muda). RN-02 / RN-05.
-     */
+    // #TCC manutencao / salvar no banco / registrar
     suspend fun addRecord(
         record: MaintenanceRecordEntity,
         updateVehicleOdometerTo: Long?,
@@ -50,12 +48,10 @@ class MaintenanceRepository(
         OdometerRules.validateTimeline(record.eventDateMillis, record.eventKm, vehicleRepository.odometerEvents(record.vehicleId))
             .onFailure { return Result.failure(it) }
         val id = maintenanceDao.insert(record)
-        // RF-04: um registro na tabela receipts por arquivo anexado
         if (receipts.isNotEmpty()) {
             val now = System.currentTimeMillis()
             receiptDao.insertAll(receipts.mapIndexed { i, p -> com.autotech.android.data.local.entity.ReceiptEntity(maintenanceRecordId = id, fuelRecordId = null, path = p, position = i, createdAtMillis = now) })
         }
-        // RF-06: registrar o serviço completa a pendência criada pelo "Já fiz" (se houver)
         pendingDao.deleteByItem(record.vehicleId, record.itemKey)
         if (updateVehicleOdometerTo != null) {
             val fresh = vehicleDao.getById(record.vehicleId)
@@ -66,10 +62,9 @@ class MaintenanceRepository(
         return Result.success(id)
     }
 
+    // #TCC pdf / dados das manutencoes
     suspend fun listForPdf(vehicleId: Long): List<MaintenanceRecordEntity> =
         maintenanceDao.listByVehicle(vehicleId)
-
-    // ─── RF-06: "Já fiz" ─────────────────────────────────────────────────────
 
     fun observePendingByUser(userId: Long) = pendingDao.observeByUser(userId)
 
@@ -79,7 +74,7 @@ class MaintenanceRepository(
 
     suspend fun getPending(id: Long) = pendingDao.getById(id)
 
-    /** Marca o item como feito na data informada; os dados do serviço são completados depois. */
+    // #TCC servico pendente / ja fiz / criar
     suspend fun markDone(vehicleId: Long, itemKey: String, doneDateMillis: Long): Long =
         pendingDao.upsert(
             com.autotech.android.data.local.entity.PendingMaintenanceEntity(
@@ -90,9 +85,9 @@ class MaintenanceRepository(
             )
         )
 
+    // #TCC servico pendente / desfazer ja fiz
     suspend fun undoPending(id: Long) = pendingDao.deleteById(id)
 
-    /** Último ciclo configurado para o item, para pré-preencher o próximo registro. */
     suspend fun lastCycleFor(vehicleId: Long, itemKey: String): MaintenanceCycleEntity? {
         val dates = maintenanceDao.listByVehicle(vehicleId).associate { it.id to it.eventDateMillis }
         return cycleDao.observeByVehicle(vehicleId).first()
@@ -100,6 +95,7 @@ class MaintenanceRepository(
             .maxByOrNull { dates[it.linkedMaintenanceId] ?: 0L }
     }
 
+    // #TCC ciclo / personalizado / intervalo de troca / RF-11
     suspend fun addCustomCycle(
         vehicleId: Long,
         maintenanceId: Long,

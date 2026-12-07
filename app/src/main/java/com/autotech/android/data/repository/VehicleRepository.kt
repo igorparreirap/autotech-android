@@ -11,6 +11,7 @@ import com.autotech.android.domain.PlateRules
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
+// #TCC veiculo / repositorio
 class VehicleRepository(
     private val vehicleDao: VehicleDao,
     private val maintenanceDao: MaintenanceDao,
@@ -22,19 +23,11 @@ class VehicleRepository(
 
     suspend fun listVehicles(userId: Long): List<VehicleEntity> = vehicleDao.listByUser(userId)
 
-    /** Todos os veículos, inclusive os excluídos que mantiveram o histórico. */
     suspend fun listAllVehicles(userId: Long): List<VehicleEntity> = vehicleDao.listAllByUser(userId)
 
-    /**
-     * RF-03: exclui o veículo.
-     * [deleteHistory] = false: o veículo sai das listas, mas manutenções e abastecimentos
-     * continuam guardados (aparecem no painel financeiro).
-     * [deleteHistory] = true: apaga o veículo e, em cascata, manutenções, abastecimentos,
-     * ciclos e os comprovantes anexados.
-     */
+    // #TCC veiculo / excluir / apagar
     suspend fun deleteVehicle(vehicleId: Long, deleteHistory: Boolean): Result<Unit> = runCatching {
         if (deleteHistory) {
-            // os arquivos saem do aparelho; as linhas de receipts saem em cascata com os registros
             val receipts = (receiptDao.listMaintenanceByVehicle(vehicleId) + receiptDao.listFuelByVehicle(vehicleId)).map { it.path }
             vehicleDao.deleteById(vehicleId)
             receipts.forEach { runCatching { File(it).delete() } }
@@ -47,7 +40,7 @@ class VehicleRepository(
 
     suspend fun getVehicle(id: Long): VehicleEntity? = vehicleDao.getById(id)
 
-    /** RN-05: quilometragens conhecidas por data (manutenções e abastecimentos já registrados). */
+    // #TCC odometro / historico de km
     suspend fun odometerEvents(vehicleId: Long): List<com.autotech.android.domain.OdometerEvent> =
         maintenanceDao.listByVehicle(vehicleId).map { com.autotech.android.domain.OdometerEvent(it.eventDateMillis, it.eventKm) } +
             fuelDao.listByVehicle(vehicleId).map { com.autotech.android.domain.OdometerEvent(it.dateMillis, it.eventKm) }
@@ -61,12 +54,12 @@ class VehicleRepository(
         return maxOf(vehicle.currentOdometerKm, m1, m2, f1, f2)
     }
 
+    // #TCC veiculo / salvar no banco / cadastrar
     suspend fun insertVehicle(entity: VehicleEntity): Result<Long> {
         OdometerRules.validateNoOdometerRegression(entity.currentOdometerKm, 0L).onFailure {
             return Result.failure(it)
         }
         val plate = PlateRules.normalize(entity.plate)
-        // Placa de um veículo excluído com histórico mantido: reativa o mesmo cadastro.
         val archived = vehicleDao.findByUserAndPlate(entity.userId, plate)?.takeIf { it.archived }
         if (archived != null) {
             val maxKm = maxHistoricalKm(archived.id)
@@ -88,21 +81,19 @@ class VehicleRepository(
         }
     }
 
-    /**
-     * RF-03: renomeia o veículo. Nome vazio (ou igual ao original) apaga o apelido,
-     * e o veículo volta a usar o nome da consulta da placa.
-     */
+    // #TCC veiculo / apelido / renomear
     suspend fun renameVehicle(vehicleId: Long, nickname: String?): Result<Unit> = runCatching {
         val vehicle = vehicleDao.getById(vehicleId) ?: error("Veículo não encontrado.")
         val clean = VehicleNaming.normalizeNickname(nickname, vehicle.brand, vehicle.model)
         vehicleDao.setNickname(vehicleId, clean)
     }
 
-    /** RF-03: combustível informado ou corrigido depois do cadastro. */
+    // #TCC veiculo / combustivel / trocar
     suspend fun setFuelType(vehicleId: Long, type: com.autotech.android.domain.FuelType): Result<Unit> = runCatching {
         vehicleDao.setFuel(vehicleId, type.name)
     }
 
+    // #TCC odometro / atualizar km atual
     suspend fun updateOdometer(vehicleId: Long, newKm: Long): Result<Unit> {
         val vehicle = vehicleDao.getById(vehicleId) ?: return Result.failure(IllegalStateException())
         val maxKm = maxHistoricalKm(vehicleId)

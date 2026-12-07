@@ -6,13 +6,7 @@ import retrofit2.http.Body
 import retrofit2.http.Header
 import retrofit2.http.POST
 
-/**
- * RF02: consulta de dados do veículo pela placa na SimplesAPI.
- * POST https://api.simplesapi.com.br/v1/vehicle/plate
- * Cobrança: R$ 0,10 por consulta com sucesso (200) ou placa não encontrada (404).
- * Placa inválida (422) e serviço indisponível (503) não são cobrados.
- * @see <a href="https://simplesapi.com.br/consulta-placa/">SimplesAPI</a>
- */
+// #TCC api da placa / simples api / RF-02
 interface SimplesApi {
 
     @POST("v1/vehicle/plate")
@@ -31,6 +25,7 @@ data class PlateLookupResponse(
     @Json(name = "vehicle_info") val vehicleInfo: VehicleInfoDto?
 )
 
+// #TCC api da placa / resposta / dados do veiculo
 data class VehicleInfoDto(
     val brand: String?,
     val model: String?,
@@ -41,7 +36,6 @@ data class VehicleInfoDto(
     val fuel: String?
 )
 
-/** Corpo padrão de erro da SimplesAPI: {"error": true, "code": "...", "message": "..."} */
 data class SimplesApiErrorDto(
     val error: Boolean?,
     val code: String?,

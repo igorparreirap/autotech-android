@@ -5,9 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * RF11 / RN04: intervalo personalizado após um serviço; alertas só com ciclo definido.
- */
+// #TCC tabela / ciclos de manutencao
 @Entity(
     tableName = "maintenance_cycles",
     foreignKeys = [

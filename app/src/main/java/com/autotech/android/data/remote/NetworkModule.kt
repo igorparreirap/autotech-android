@@ -9,15 +9,16 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.TimeUnit
 
+// #TCC conexao externa / internet / retrofit / api
 object NetworkModule {
 
-    /** RNF03: tempo máximo de espera das chamadas externas. */
     const val TIMEOUT_SEC = 5L
 
     val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
         .build()
 
+    // #TCC conexao externa / tempo limite 5 segundos / sem internet / RNF-03
     private fun client(log: Boolean): OkHttpClient {
         val b = OkHttpClient.Builder()
             .connectTimeout(TIMEOUT_SEC, TimeUnit.SECONDS)
@@ -26,7 +27,6 @@ object NetworkModule {
             .callTimeout(TIMEOUT_SEC, TimeUnit.SECONDS)
         if (log) {
             val logging = HttpLoggingInterceptor().apply {
-                // BASIC não registra cabeçalhos, então a chave da API não aparece no log.
                 level = HttpLoggingInterceptor.Level.BASIC
             }
             b.addInterceptor(logging)
@@ -34,7 +34,6 @@ object NetworkModule {
         return b.build()
     }
 
-    /** RF-01: EmailJS (envio do código de recuperação de senha). */
     fun emailJsApi(logDebug: Boolean = false): com.autotech.android.data.remote.email.EmailJsApi =
         Retrofit.Builder()
             .baseUrl("https://api.emailjs.com/")

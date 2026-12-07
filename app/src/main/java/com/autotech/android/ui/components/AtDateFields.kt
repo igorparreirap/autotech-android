@@ -42,8 +42,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.TimeZone
 
-// O DatePicker trabalha com a meia-noite em UTC; o app grava a data local (meio-dia).
-
 private fun localToPickerUtc(localMillis: Long): Long {
     val local = Calendar.getInstance().apply { timeInMillis = localMillis }
     return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
@@ -64,15 +62,11 @@ private fun pickerUtcToLocal(utcMillis: Long): Long {
     }.timeInMillis
 }
 
-/** Compara apenas o dia (ignora a hora). */
 fun sameLocalDay(a: Long, b: Long): Boolean = localToPickerUtc(a) == localToPickerUtc(b)
 
 fun dayIsBeforeOrEqual(a: Long, b: Long): Boolean = localToPickerUtc(a) <= localToPickerUtc(b)
 
-/**
- * Campo de data sem digitação: abre o calendário do sistema ao toque.
- * Só permite datas entre [minMillis] e [maxMillis] (por padrão, até hoje).
- */
+// #TCC componente visual / campo de data / calendario
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AtDateField(
@@ -95,7 +89,6 @@ fun AtDateField(
             leadingIcon = Icons.Rounded.Event,
             trailing = { Icon(Icons.Rounded.CalendarMonth, "Escolher data") }
         )
-        // camada transparente por cima: o toque abre o calendário em vez do teclado
         Box(
             Modifier
                 .matchParentSize()
@@ -139,17 +132,11 @@ fun AtDateField(
             },
             colors = colors
         ) {
-            // sem o botão de alternar para digitação: a data é escolhida só no calendário
             DatePicker(state = state, showModeToggle = false, colors = colors)
         }
     }
 }
 
-/**
- * RF-04 / RF-05: data do evento (serviço ou abastecimento) e data do registro.
- * Marcado "mesmo dia": uma única data preenche as duas.
- * Desmarcado: o registro vem com a data de hoje e o evento é escolhido no calendário.
- */
 @Composable
 fun AtEventDates(
     eventLabel: String,

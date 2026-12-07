@@ -48,15 +48,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 
-/** A partir de 80% do intervalo consumido o ciclo entra como "próximo". */
 private const val SOON_FRACTION = 0.8f
 
 private data class AlertItem(val vehicle: VehicleEntity, val status: CycleStatus)
 
-/**
- * Notificações recentes: avisos de manutenção vencida ou próxima de todos os veículos,
- * calculados pelos ciclos definidos pelo usuário (RF06 / RF11 / RN04).
- */
+// #TCC notificacao / tela / alertas pendentes
 @Composable
 fun NotificationsScreen(
     userId: Long,
@@ -67,7 +63,6 @@ fun NotificationsScreen(
     val app = LocalContext.current.applicationContext as AutoTechApplication
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    // RF-06: itens marcados como "Já fiz" saem dos avisos e vão para "Pendentes"
     val pendingFlow = remember(userId) { app.graph.maintenanceRepository.observePendingByUser(userId) }
     val pendingAll by pendingFlow.collectAsState(initial = emptyList())
     var vehicles by remember { mutableStateOf<List<VehicleEntity>>(emptyList()) }
@@ -90,7 +85,6 @@ fun NotificationsScreen(
         scope.launch { app.graph.maintenanceRepository.markDone(vehicleId, itemKey, System.currentTimeMillis()) }
     }
 
-    // RF-06: estado das notificações do sistema, conferido de novo quando o usuário volta das configurações
     val context = LocalContext.current
     var notificationsOn by remember { mutableStateOf(ReminderNotifier.canPost(context)) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle

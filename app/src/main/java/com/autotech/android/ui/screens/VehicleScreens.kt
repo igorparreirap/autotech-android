@@ -92,6 +92,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
+// #TCC veiculo / lista / varios veiculos / RF-03
 @Composable
 fun VehicleListScreen(
     userId: Long,
@@ -175,6 +176,7 @@ fun VehicleListScreen(
     }
 }
 
+// #TCC veiculo / tela de cadastro
 @Composable
 fun AddVehicleScreen(
     userId: Long,
@@ -200,6 +202,7 @@ fun AddVehicleScreen(
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
 
+    // #TCC placa / botao buscar / preencher dados
     fun searchPlate() {
         scope.launch {
             searching = true
@@ -226,6 +229,7 @@ fun AddVehicleScreen(
         }
     }
 
+    // #TCC veiculo / botao salvar
     fun save() {
         if (!PlateRules.isValid(plate)) {
             saveError = "Informe uma placa válida (ABC1D23 ou ABC1234)."
@@ -359,6 +363,7 @@ fun AddVehicleScreen(
     }
 }
 
+// #TCC veiculo / tela de detalhes
 @Composable
 fun VehicleDetailScreen(
     vehicleId: Long,
@@ -387,15 +392,12 @@ fun VehicleDetailScreen(
     var deleting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    // RF-10: opções do relatório e relatórios já gerados
     var showPdf by remember { mutableStateOf(openPdfOnStart) }
     var report by remember { mutableStateOf<java.io.File?>(null) }
 
-    // RF-10: um relatório por veículo; atualizado quando a janela do PDF fecha
     LaunchedEffect(vehicleId, showPdf) {
         report = withContext(Dispatchers.IO) { VehicleReportPdf.currentReport(context, vehicleId) }
     }
-
 
     AtScreen {
         AtHeader("Detalhes do veículo", onBack = onBack)
@@ -405,7 +407,6 @@ fun VehicleDetailScreen(
             AtCard(Modifier.fillMaxWidth().height(360.dp)) {}
         } else {
 
-        // ── Painel principal ────────────────────────────────────────────────
         Reveal(0) {
             AtCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -420,7 +421,6 @@ fun VehicleDetailScreen(
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                // RF-03: nome do veículo, com opção de renomear
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
@@ -466,7 +466,6 @@ fun VehicleDetailScreen(
                     val anos = listOfNotNull(v.year, v.modelYear).distinct().joinToString("/")
                     AtStat("Ano", anos.ifEmpty { "—" }, Modifier.weight(1f))
                     AtStat("Cor", v.color ?: "—", Modifier.weight(1f))
-                    // RF-03: toque para informar ou corrigir o combustível
                     AtStat(
                         "Combustível ✎",
                         v.fuelLabel ?: "Informar",
@@ -479,7 +478,6 @@ fun VehicleDetailScreen(
             }
         }
 
-        // ── Odômetro ────────────────────────────────────────────────────────
         Reveal(1) {
             AtCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -507,7 +505,6 @@ fun VehicleDetailScreen(
             }
         }
 
-        // ── Ações ───────────────────────────────────────────────────────────
         Reveal(2) {
             AtTileGrid(
                 listOf(
@@ -538,7 +535,6 @@ fun VehicleDetailScreen(
             }
         }
 
-        // RF-03: excluir veículo
         Reveal(3) {
             AtPillButton(
                 "Excluir veículo",
@@ -747,4 +743,3 @@ fun VehicleDetailScreen(
         )
     }
 }
-

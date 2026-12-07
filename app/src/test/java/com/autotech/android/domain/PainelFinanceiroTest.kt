@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CT08: indicadores do painel financeiro e custo da manutenção (RF-04, RF-08). Valores em centavos. */
+// #TCC teste automatico / painel financeiro
 class PainelFinanceiroTest {
 
     private val now = System.currentTimeMillis()
@@ -123,7 +123,6 @@ class PainelFinanceiroTest {
         assertNull(MaintenanceCost.parts(47_000L, null))
     }
 
-    // RF-04: manutenção com várias peças, cada uma com o próprio valor e observação
     private val pecas = listOf(
         ItemEntry("custom:suspensao:Bucha da bandeja", 8_000L, "Marca Nakata"),
         ItemEntry("custom:suspensao:Pivo da bandeja", 12_000L, "Comprado na Auto Pecas Centro"),

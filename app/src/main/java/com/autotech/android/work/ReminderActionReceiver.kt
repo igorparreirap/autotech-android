@@ -9,13 +9,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/**
- * RF-06: botões da notificação.
- * "Já fiz": o item fica pendente com a data da notificação; o usuário completa os dados depois.
- * "Lembrar amanhã": o mesmo aviso volta 24 horas depois.
- */
 class ReminderActionReceiver : BroadcastReceiver() {
 
+    // #TCC notificacao / clique em ja fiz / clique em lembrar amanha
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as? AutoTechApplication ?: return
         val vehicleId = intent.getLongExtra(EXTRA_VEHICLE, -1L)

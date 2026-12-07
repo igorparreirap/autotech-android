@@ -23,6 +23,7 @@ import com.autotech.android.data.local.entity.ReceiptEntity
 import com.autotech.android.data.local.entity.UserEntity
 import com.autotech.android.data.local.entity.VehicleEntity
 
+// #TCC banco de dados / room / sqlite / persistencia / RNF-05
 @Database(
     entities = [
         UserEntity::class,
@@ -47,20 +48,10 @@ abstract class AutoTechDatabase : RoomDatabase() {
     abstract fun pendingMaintenanceDao(): PendingMaintenanceDao
     abstract fun receiptDao(): ReceiptDao
 
+    // #TCC banco de dados / migracao / nova versao sem perder dados
     companion object {
-        /**
-         * v9 -> v10:
-         * - valores em dinheiro passam de REAL (reais) para INTEGER (centavos): amount -> amountCents,
-         *   laborAmount -> laborCents (RF-04 / RF-05 / RF-08);
-         * - os comprovantes saem do campo receiptPath (vários caminhos, um por linha) e vão para a
-         *   tabela receipts, uma linha por arquivo.
-         * O SQLite das versões antigas do Android não remove colunas, então as duas tabelas são recriadas.
-         * Durante a migração as chaves estrangeiras não estão ativas (o Room as liga ao abrir o banco);
-         * mesmo assim, os ciclos são copiados antes e devolvidos se algum se perder ao recriar a tabela pai.
-         */
         val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // comprovantes no formato antigo, lidos antes de recriar as tabelas
                 val maintReceipts = mutableListOf<Pair<Long, List<String>>>()
                 db.query("SELECT id, receiptPath FROM maintenance_records WHERE receiptPath IS NOT NULL").use { c ->
                     while (c.moveToNext()) maintReceipts += c.getLong(0) to com.autotech.android.domain.ReceiptPaths.split(c.getString(1))
@@ -107,7 +98,6 @@ abstract class AutoTechDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE `_new_fuel_records` RENAME TO `fuel_records`")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_fuel_records_vehicleId` ON `fuel_records` (`vehicleId`)")
 
-                // ciclos que se perderam ao recriar a tabela pai voltam (os ids são os mesmos)
                 db.execSQL("INSERT OR IGNORE INTO `maintenance_cycles` SELECT * FROM `_bkp_cycles`")
                 db.execSQL("DROP TABLE `_bkp_cycles`")
 
@@ -136,14 +126,12 @@ abstract class AutoTechDatabase : RoomDatabase() {
             }
         }
 
-        /** v8 -> v9: valor da mão de obra separado na manutenção (RF-04). */
         val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE maintenance_records ADD COLUMN laborAmount REAL")
             }
         }
 
-        /** v7 -> v8: manutenções marcadas como feitas ("Já fiz") aguardando os dados (RF-06). */
         val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -157,7 +145,6 @@ abstract class AutoTechDatabase : RoomDatabase() {
             }
         }
 
-        /** v6 -> v7: litros de etanol/gasolina e cálculo de consumo no abastecimento (RF-05). */
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE fuel_records ADD COLUMN ethanolLiters REAL")
@@ -166,24 +153,18 @@ abstract class AutoTechDatabase : RoomDatabase() {
             }
         }
 
-        /** v5 -> v6: nome personalizado do veículo (RF-03). */
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE vehicles ADD COLUMN nickname TEXT")
             }
         }
 
-        /** v4 -> v5: exclusão de veículo mantendo o histórico (RF-03). */
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE vehicles ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
             }
         }
 
-        /**
-         * v3 -> v4: data do registro em manutenções e abastecimentos (RF-04 / RF-05).
-         * Os registros antigos recebem a própria data do evento como data do registro.
-         */
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE maintenance_records ADD COLUMN registeredAtMillis INTEGER NOT NULL DEFAULT 0")
@@ -193,6 +174,7 @@ abstract class AutoTechDatabase : RoomDatabase() {
             }
         }
 
+        // #TCC banco de dados / criar e abrir
         fun build(context: Context): AutoTechDatabase =
             Room.databaseBuilder(context, AutoTechDatabase::class.java, "autotech.db")
                 .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)

@@ -34,17 +34,7 @@ import com.autotech.android.domain.FuelType
 import com.autotech.android.domain.MaintenanceCatalog
 import com.autotech.android.ui.theme.AtColors
 
-/**
- * RF-04: escolha do item de manutenção em duas etapas — primeiro a parte do carro (motor, freios,
- * suspensão...), depois o item: os principais primeiro, em seguida todos os itens comuns da parte,
- * os itens próprios que o usuário já criou e, por último, "Outro" para especificar um serviço novo.
- * Também há uma busca pelo nome em todas as partes. Itens que não valem para o combustível do
- * veículo (ex.: velas de ignição num diesel) não aparecem.
- *
- * Seleção múltipla: cada toque marca ou desmarca o item, em qualquer parte do carro, para registrar
- * de uma vez as peças e os serviços de um mesmo comprovante. O primeiro marcado é o registro principal.
- * A revisão é exclusiva: ela tem a própria lista de itens verificados.
- */
+// #TCC manutencao / escolher itens / varios itens
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MaintenanceItemPicker(
@@ -59,11 +49,8 @@ fun MaintenanceItemPicker(
     var category by remember { mutableStateOf(selectedKeys.firstOrNull()?.let { MaintenanceCatalog.categoryOf(it) }) }
     var otherMode by remember { mutableStateOf(false) }
     var customName by remember { mutableStateOf("") }
-    // item próprio sendo digitado agora ("Outro"): só entra na seleção quando o usuário toca em
-    // "Adicionar", para que cada letra digitada não vire um item separado
     val customCurrent = draftKey
 
-    /** Confirma o item digitado: ele entra na seleção e o campo fica livre para outro. */
     fun commitDraft(base: List<String> = selectedKeys): List<String> {
         val d = draftKey
         customName = ""
@@ -71,7 +58,6 @@ fun MaintenanceItemPicker(
         return if (d != null && d !in base) base.filter { it !in MaintenanceCatalog.REVIEW_KEYS } + d else base
     }
 
-    // item vindo de fora (ex.: completar uma manutenção marcada como "Já fiz")
     LaunchedEffect(selectedKeys.firstOrNull()) {
         val key = selectedKeys.firstOrNull() ?: return@LaunchedEffect
         if (category == null) category = MaintenanceCatalog.categoryOf(key)
@@ -79,7 +65,6 @@ fun MaintenanceItemPicker(
 
     fun isOn(key: String) = key in selectedKeys
 
-    /** Marca ou desmarca; a revisão não se mistura com outros itens. */
     fun toggle(key: String) {
         category = MaintenanceCatalog.categoryOf(key) ?: category
         val review = MaintenanceCatalog.REVIEW_KEYS
@@ -168,7 +153,6 @@ fun MaintenanceItemPicker(
                     onClick = {
                         if (category != c.key) {
                             category = c.key
-                            // o nome digitado continua no campo e passa a valer para a nova parte do carro
                             if (otherMode) onDraftChange(MaintenanceCatalog.customKey(c.key, customName, customKeys))
                         }
                     },
@@ -208,7 +192,6 @@ fun MaintenanceItemPicker(
                 selected = otherMode,
                 onClick = {
                     otherMode = true
-                    // "Outro" não se mistura com a revisão
                     if (selectedKeys.any { it in MaintenanceCatalog.REVIEW_KEYS }) onChange(selectedKeys.filter { it !in MaintenanceCatalog.REVIEW_KEYS })
                 },
                 icon = Icons.Rounded.Add
@@ -223,7 +206,6 @@ fun MaintenanceItemPicker(
                     "Qual foi o serviço?",
                     placeholder = "Ex.: selo do motor"
                 )
-                // vários itens fora da lista no mesmo atendimento: confirma o nome digitado e abre outro
                 if (customCurrent != null) {
                     AtPillButton(
                         "Adicionar \u201c${MaintenanceCatalog.label(customCurrent)}\u201d",

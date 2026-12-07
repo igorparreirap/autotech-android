@@ -2,10 +2,7 @@ package com.autotech.android.work
 
 import android.content.Context
 
-/**
- * RN-03: registro da última etapa avisada de cada ciclo (veículo + critério + ciclo),
- * para que nenhuma etapa seja avisada duas vezes.
- */
+// #TCC notificacao / etapa ja avisada / adiar 24 horas
 class ReminderStore(context: Context) {
     private val prefs = context.getSharedPreferences("autotech_reminders", Context.MODE_PRIVATE)
 
@@ -15,7 +12,6 @@ class ReminderStore(context: Context) {
         prefs.edit().putLong(key, stage).putLong("$key@quando", at).apply()
     }
 
-    /** "Lembrar amanhã": o aviso volta depois de [until]. */
     fun snooze(key: String, until: Long) {
         prefs.edit().putLong("$key@adiar", until).apply()
     }

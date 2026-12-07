@@ -7,7 +7,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Chaves locais (não versionadas) lidas do arquivo local.properties na raiz do projeto.
+// #TCC chaves das apis / local.properties / fora do git
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -32,16 +32,13 @@ android {
             "String", "GOOGLE_WEB_CLIENT_ID",
             "\"${localProps.getProperty("GOOGLE_WEB_CLIENT_ID")?.trim()?.takeIf { it.isNotEmpty() } ?: (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: "YOUR_WEB_CLIENT_ID"}\""
         )
-        // RF02: chave da SimplesAPI (consulta por placa) — definir SIMPLES_API_KEY no local.properties
         buildConfigField(
             "String", "SIMPLES_API_KEY",
             "\"${localProps.getProperty("SIMPLES_API_KEY", "").trim()}\""
         )
-        // RF01: recuperação de senha por e-mail (EmailJS) — chaves no local.properties
         listOf("EMAILJS_SERVICE_ID", "EMAILJS_TEMPLATE_ID", "EMAILJS_PUBLIC_KEY", "EMAILJS_PRIVATE_KEY").forEach { key ->
             buildConfigField("String", key, "\"${localProps.getProperty(key, "").trim()}\"")
         }
-        // Carga de dados de teste (util/DebugSeed): conta de teste no local.properties; vazio = desativada
         listOf("SEED_NAME", "SEED_EMAIL", "SEED_PASSWORD").forEach { key ->
             buildConfigField("String", key, "\"${localProps.getProperty(key, "").trim()}\"")
         }
@@ -102,17 +99,14 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:6.2.1")
     implementation("com.google.accompanist:accompanist-permissions:0.34.0")
 
-    // Google Sign-In via Credential Manager
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
-    // Places API (nearby search for Oficinas, Borracharias, Postos)
     implementation("com.google.android.libraries.places:places:4.1.0")
 
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
-    // Testes de unidade da camada de domínio (app/src/test)
     testImplementation("junit:junit:4.13.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")

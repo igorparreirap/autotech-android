@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CT05: comparação de custo entre etanol e gasolina (RF-13, RN-06). */
+// #TCC teste automatico / comparador de combustivel
 class ComparadorCombustivelTest {
 
     @Test

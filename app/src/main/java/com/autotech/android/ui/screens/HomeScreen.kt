@@ -108,6 +108,7 @@ import java.util.Date
 import kotlin.math.abs
 import kotlin.math.max
 
+// #TCC tela inicial / home / fonte ampliada / acessibilidade / RNF-04
 @Composable
 fun HomeScreen(
     userId: Long,
@@ -149,8 +150,6 @@ fun HomeScreen(
     val cycles by cyclesFlow.collectAsState(initial = emptyList())
     val fuels by fuelFlow.collectAsState(initial = emptyList())
 
-    // RN-01 / RN-04: cálculo no domínio (domain/MaintenanceCycles)
-    // RF-06: itens marcados como "Já fiz" e ainda sem os dados (de todos os veículos)
     val pendingFlow = remember(userId) { app.graph.maintenanceRepository.observePendingByUser(userId) }
     val pendingAll by pendingFlow.collectAsState(initial = emptyList())
     val statuses = remember(vehicle, cycles, records, pendingAll) {
@@ -158,14 +157,12 @@ fun HomeScreen(
         vehicle?.let { MaintenanceCycles.evaluate(it.currentOdometerKm, toCycleInputs(cycles, records)) }.orEmpty()
             .filter { it.itemKey !in skip }
     }
-    // RN-03: a seção "Lembretes" só mostra o que o motor de notificações já avisaria agora
     val reminderKeys = remember(vehicle, cycles, records, pendingAll) {
         val skip = pendingAll.filter { it.vehicleId == vehicle?.id }.map { it.itemKey }.toSet()
         vehicle?.let { HomeHighlights.reminderKeys(it.currentOdometerKm, toCycleInputs(cycles, records), skipItems = skip) }.orEmpty()
     }
     val reminders = statuses.filter { it.itemKey in reminderKeys }
 
-    // Gastos do mês corrente (veículo selecionado)
     val monthKey = remember { SimpleDateFormat("yyyy-MM", PT_BR).format(Date()) }
     val monthName = remember { SimpleDateFormat("MMMM", PT_BR).format(Date()) }
     val keyFmt = remember { SimpleDateFormat("yyyy-MM", PT_BR) }
@@ -180,7 +177,6 @@ fun HomeScreen(
         }
     }
 
-    // RF-06: pede a permissão de notificações (Android 13+) uma vez, ao abrir a tela inicial
     val homeContext = LocalContext.current
     val notificationPermission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
@@ -197,7 +193,6 @@ fun HomeScreen(
     }
 
     AtScreen {
-        // ── Topo: logo + busca + avatar ─────────────────────────────────────
         Reveal(0) {
             TopBar(
                 userName = userName,
@@ -233,7 +228,6 @@ fun HomeScreen(
             }
         }
 
-        // ── Veículo em destaque ─────────────────────────────────────────────
         Reveal(3) {
             when {
                 vehicles == null -> AtCard(Modifier.fillMaxWidth().height(320.dp)) {}
@@ -242,7 +236,6 @@ fun HomeScreen(
             }
         }
 
-        // ── Abastecer: ação mais frequente, logo abaixo do veículo ─────────
         if (vehicle != null) {
             Reveal(3) {
                 AtPillButton(
@@ -254,7 +247,6 @@ fun HomeScreen(
             }
         }
 
-        // ── Pendentes: marcadas como "Já fiz", falta completar os dados ─────
         if (pendingAll.isNotEmpty()) {
             Reveal(3) {
                 val pdf = remember { SimpleDateFormat("dd/MM/yyyy", PT_BR) }
@@ -282,12 +274,8 @@ fun HomeScreen(
         }
 
         if (vehicle != null) {
-            // Medidor: só a revisão. Odômetro: a troca por km mais próxima (menor km restante).
             val main = HomeHighlights.review(statuses)
-            // ── Odômetro + Próxima revisão ──────────────────────────────────
             Reveal(4) {
-                // Com fonte ou tela ampliadas, os dois cartões ficam um embaixo do outro e crescem
-                // junto com o texto, para que nenhum valor seja cortado (RNF-04).
                 val fontScale = LocalDensity.current.fontScale
                 val stacked = fontScale > 1.15f
                 val cardHeight = (214f * fontScale.coerceAtLeast(1f)).dp
@@ -409,7 +397,6 @@ fun HomeScreen(
             }
         }
 
-        // ── Lembretes: só aparecem nas etapas de aviso do motor de notificações (RN-03) ──
         if (vehicle != null && reminders.isNotEmpty()) {
             Reveal(6) {
                 AtCard(Modifier.fillMaxWidth()) {
@@ -440,13 +427,10 @@ fun HomeScreen(
             }
         }
 
-        // ── Gastos do mês ───────────────────────────────────────────────────
         if (vehicle != null) {
             Reveal(8) {
                 val total = monthMaintenance + monthFuel
                 AtCard(Modifier.fillMaxWidth(), onClick = onDashboard) {
-                    // Coluna em vez de posições fixas: com fonte ampliada, o título, as etiquetas e o
-                    // total se acomodam sem sobreposição (RNF-04).
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -529,7 +513,6 @@ fun HomeScreen(
             }
         }
 
-        // ── Localização real (Google Maps + Places) junto dos atalhos ───────
         Reveal(9) {
             HomeLocationCard(onOpenFullMap = onMap)
         }
@@ -556,7 +539,6 @@ fun HomeScreen(
             )
         }
 
-        // ── Sair ────────────────────────────────────────────────────────────
         Reveal(11) {
             AtCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -637,6 +619,7 @@ private fun TopBar(
     }
 }
 
+// #TCC tela inicial / cartao do veiculo
 @Composable
 private fun VehicleHeroCard(vehicle: VehicleEntity, onOpen: () -> Unit) {
     AtCard(Modifier.fillMaxWidth(), onClick = onOpen) {
@@ -649,7 +632,6 @@ private fun VehicleHeroCard(vehicle: VehicleEntity, onOpen: () -> Unit) {
                     .background(AtColors.Field)
                     .padding(horizontal = 10.dp, vertical = 3.dp)
             ) {
-                // Sem combustível cadastrado, o selo convida a informar.
                 val fuelLabel = vehicle.fuelLabel
                 Text(
                     fuelLabel ?: "Informar combustível",
@@ -684,7 +666,6 @@ private fun VehicleHeroCard(vehicle: VehicleEntity, onOpen: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        // Foto enviada pelo usuário no lugar do carro padrão (botão de câmera no canto)
         VehiclePhotoStage(vehicle.id, Modifier.padding(vertical = 10.dp), height = 190.dp)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             AtPlate(vehicle.plate)

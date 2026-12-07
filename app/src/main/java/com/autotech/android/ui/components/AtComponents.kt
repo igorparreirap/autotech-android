@@ -112,21 +112,18 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-// ─── Formatação ──────────────────────────────────────────────────────────────
-
 val PT_BR: Locale = Locale("pt", "BR")
 
+// #TCC formatacao / km
 fun formatKm(km: Long): String = NumberFormat.getIntegerInstance(PT_BR).format(km)
 
+// #TCC formatacao / dinheiro
 fun formatMoney(value: Double): String = NumberFormat.getCurrencyInstance(PT_BR).format(value)
 
-/** Valor guardado em centavos (ver domain/Money), formatado sem passar por Double. */
 fun formatMoney(cents: Long): String = NumberFormat.getCurrencyInstance(PT_BR).format(com.autotech.android.domain.Money.toReais(cents))
 
-/** Valor digitado pelo usuário em centavos ("1.275,90", "289,9"...). */
 fun parseMoney(raw: String): Long? = com.autotech.android.domain.Money.parseCents(raw)
 
-/** Aceita "12,50" e "12.50". */
 fun parseDecimal(raw: String): Double? = raw.trim().replace(',', '.').toDoubleOrNull()
 
 fun initialsOf(name: String): String {
@@ -142,7 +139,6 @@ fun maintenanceIcon(itemKey: String): ImageVector =
     if (itemKey == "oil") Icons.Rounded.OilBarrel
     else categoryIcon(com.autotech.android.domain.MaintenanceCatalog.categoryOf(itemKey))
 
-/** Ícone de cada parte do carro (RF-04). */
 fun categoryIcon(category: String?): ImageVector = when (category) {
     "motor" -> Icons.Rounded.Settings
     "cambio" -> Icons.Rounded.Tune
@@ -157,9 +153,6 @@ fun categoryIcon(category: String?): ImageVector = when (category) {
     else -> Icons.Rounded.Build
 }
 
-// ─── Estrutura ───────────────────────────────────────────────────────────────
-
-/** Tela padrão: fundo cinza, respeita barras do sistema/teclado e rola verticalmente. */
 @Composable
 fun AtScreen(
     modifier: Modifier = Modifier,
@@ -179,7 +172,6 @@ fun AtScreen(
     )
 }
 
-/** Entrada suave (fade + subida) com atraso escalonado pelo índice. */
 @Composable
 fun Reveal(index: Int, content: @Composable () -> Unit) {
     var visible by rememberSaveable { mutableStateOf(false) }
@@ -206,7 +198,7 @@ private fun pressScale(interaction: MutableInteractionSource): Float {
     return scale
 }
 
-/** Cartão branco com cantos grandes. */
+// #TCC componente visual / cartao
 @Composable
 fun AtCard(
     modifier: Modifier = Modifier,
@@ -260,11 +252,9 @@ fun AtCardTitle(
     }
 }
 
-// ─── Botões ──────────────────────────────────────────────────────────────────
-
 enum class AtButtonStyle { Dark, Light, Accent, Soft, Danger }
 
-/** Botão em pílula. */
+// #TCC componente visual / botao
 @Composable
 fun AtPillButton(
     text: String,
@@ -337,7 +327,6 @@ fun AtPillButton(
     }
 }
 
-/** Botão redondo (ícones do topo: tema, notificações, voltar...). */
 @Composable
 fun AtCircleButton(
     icon: ImageVector,
@@ -376,7 +365,6 @@ fun AtCircleButton(
     }
 }
 
-/** Cabeçalho das telas internas: voltar + título + ações. */
 @Composable
 fun AtHeader(
     title: String,
@@ -404,8 +392,6 @@ fun AtHeader(
     }
 }
 
-// ─── Campos ──────────────────────────────────────────────────────────────────
-
 @Composable
 fun atFieldColors() = TextFieldDefaults.colors(
     focusedContainerColor = AtColors.Field,
@@ -429,7 +415,7 @@ fun atFieldColors() = TextFieldDefaults.colors(
     unfocusedPlaceholderColor = AtColors.Faint
 )
 
-/** Campo preenchido cinza, sem borda, cantos arredondados. */
+// #TCC componente visual / campo de texto
 @Composable
 fun AtField(
     value: String,
@@ -469,9 +455,6 @@ fun AtField(
     )
 }
 
-// ─── Blocos ──────────────────────────────────────────────────────────────────
-
-/** Bloco quadrado de atalho. */
 @Composable
 fun AtTile(
     label: String,
@@ -487,8 +470,6 @@ fun AtTile(
             .aspectRatio(1f)
             .graphicsLayer { scaleX = scale; scaleY = scale },
         shape = RoundedCornerShape(22.dp),
-        // Critério único: todo atalho é um cartão branco com ícone azul.
-        // O azul cheio fica reservado para a ação principal da tela (ex.: "Abastecer" na Home).
         color = AtColors.Card,
         contentColor = AtColors.Ink,
         interactionSource = interaction
@@ -522,6 +503,7 @@ fun AtTile(
 
 data class TileSpec(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
+// #TCC componente visual / grade de atalhos
 @Composable
 fun AtTileGrid(tiles: List<TileSpec>, columns: Int = 3, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -536,7 +518,6 @@ fun AtTileGrid(tiles: List<TileSpec>, columns: Int = 3, modifier: Modifier = Mod
     }
 }
 
-/** Seletor em pílula com o item ativo destacado. */
 @Composable
 fun AtSegmented(
     options: List<String>,
@@ -567,7 +548,6 @@ fun AtSegmented(
     }
 }
 
-/** Pílula selecionável (filtros e escolha de item). */
 @Composable
 fun AtChip(
     label: String,
@@ -594,7 +574,6 @@ fun AtChip(
     }
 }
 
-/** Linha de lista com ícone em caixinha. */
 @Composable
 fun AtListRow(
     title: String,
@@ -643,7 +622,6 @@ fun AtListRow(
     }
 }
 
-/** Faixa de aviso (sucesso em verde, erro em vermelho). */
 @Composable
 fun AtMessage(text: String, isError: Boolean, modifier: Modifier = Modifier) {
     Row(
@@ -665,7 +643,6 @@ fun AtMessage(text: String, isError: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** Mini estatística: rótulo pequeno em caixa alta + valor. */
 @Composable
 fun AtStat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier) {
@@ -675,9 +652,6 @@ fun AtStat(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
-// ─── Gráficos ────────────────────────────────────────────────────────────────
-
-/** Medidor em arco. [fraction] de 0 a 1. */
 @Composable
 fun AtGauge(
     fraction: Float,
@@ -738,10 +712,6 @@ fun AtGauge(
     }
 }
 
-/**
- * Trilho com marcações e um botão redondo. Com [totalKm], cada marca vale 1.000 km
- * (5.000 ou 10.000 km em intervalos longos) e a marca maior aparece a cada cinco.
- */
 @Composable
 fun AtTrack(fraction: Float, modifier: Modifier = Modifier, totalKm: Long? = null) {
     val anim by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(900, easing = FastOutSlowInEasing), label = "track")
@@ -772,7 +742,6 @@ fun AtTrack(fraction: Float, modifier: Modifier = Modifier, totalKm: Long? = nul
     }
 }
 
-/** Barras estilo "onda de áudio". Parte inicial colorida conforme [fraction]. */
 @Composable
 fun AtWaveform(fraction: Float, modifier: Modifier = Modifier, bars: Int = 42, seed: Int = 11) {
     val anim by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(900), label = "wave")
@@ -799,7 +768,6 @@ fun AtWaveform(fraction: Float, modifier: Modifier = Modifier, bars: Int = 42, s
     }
 }
 
-/** Mapa decorativo (ruas + rota + marcador verde) usado no cartão de serviços. */
 @Composable
 fun AtDecorMap(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.clip(RoundedCornerShape(20.dp))) {
@@ -870,9 +838,6 @@ fun AtDecorMap(modifier: Modifier = Modifier) {
     }
 }
 
-// ─── Identidade ──────────────────────────────────────────────────────────────
-
-/** Logo do app (assets/branding/logo.png) com reserva em círculo preto. */
 @Composable
 fun AtLogo(size: Dp = 40.dp) {
     val context = LocalContext.current
@@ -890,7 +855,6 @@ fun AtLogo(size: Dp = 40.dp) {
     }
 }
 
-/** Avatar redondo com as iniciais do usuário. */
 @Composable
 fun AtAvatar(name: String, size: Dp = 40.dp) {
     Box(
@@ -903,7 +867,6 @@ fun AtAvatar(name: String, size: Dp = 40.dp) {
     }
 }
 
-/** Placa no padrão Mercosul. */
 @Composable
 fun AtPlate(plate: String, modifier: Modifier = Modifier, compact: Boolean = false) {
     val text = plate.ifBlank { "ABC1D23" }
@@ -950,7 +913,6 @@ fun AtPlate(plate: String, modifier: Modifier = Modifier, compact: Boolean = fal
     }
 }
 
-/** "Palco" com o carro em degradê e sombra no chão, usado quando não há foto do veículo ou nenhum veículo cadastrado. */
 @Composable
 fun AtCarStage(modifier: Modifier = Modifier, iconSize: Dp = 150.dp, icon: ImageVector) {
     Box(

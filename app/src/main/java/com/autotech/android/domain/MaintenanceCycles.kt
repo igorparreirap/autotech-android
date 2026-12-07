@@ -2,10 +2,6 @@ package com.autotech.android.domain
 
 import java.util.Calendar
 
-/**
- * Ciclo configurado pelo usuário (RF-11) junto do serviço que serve de marco zero (RN-04).
- * Modelo do domínio: não depende do banco de dados nem da interface.
- */
 data class CycleInput(
     val itemKey: String,
     val intervalKm: Int?,
@@ -14,24 +10,20 @@ data class CycleInput(
     val serviceDateMillis: Long
 )
 
-/** Situação de um ciclo de manutenção em relação ao odômetro e à data atuais. */
 data class CycleStatus(
     val itemKey: String,
     val label: String,
-    /** 0 = acabou de fazer, 1 = venceu agora, > 1 = vencido. */
     val usedFraction: Float,
     val kmLeft: Long?,
     val daysLeft: Long?,
     val startKm: Long,
     val endKm: Long?,
-    /** Critério que está mais perto de vencer (RN-01). */
     val trigger: Trigger
 ) {
     enum class Trigger { KM, TIME }
 
     val overdue: Boolean get() = usedFraction >= 1f
 
-    /** Aviso antecipado: 80% ou mais do intervalo já consumido (RF-06). */
     val soon: Boolean get() = usedFraction >= SOON_FRACTION
 
     companion object {
@@ -39,15 +31,9 @@ data class CycleStatus(
     }
 }
 
-/** Motor de cálculo dos ciclos (RF-06, RF-11, RN-01, RN-04). */
+// #TCC motor de alertas / ciclo de manutencao / RF-06
 object MaintenanceCycles {
 
-    /**
-     * - RN-04: só entram ciclos com intervalo definido (km e/ou meses) e serviço anterior;
-     * - RN-01: tempo e quilometragem são avaliados em paralelo e vale o que estiver mais perto de vencer;
-     * - para cada item, vale o ciclo do serviço mais recente.
-     * Resultado ordenado do mais urgente para o menos urgente.
-     */
     fun evaluate(currentKm: Long, cycles: List<CycleInput>, now: Long = System.currentTimeMillis()): List<CycleStatus> =
         cycles
             .filter { (it.intervalKm ?: 0) > 0 || (it.intervalMonths ?: 0) > 0 }
@@ -56,14 +42,11 @@ object MaintenanceCycles {
             .map { c -> evaluateOne(currentKm, c, now) }
             .sortedByDescending { it.usedFraction }
 
-    /**
-     * RN-04: um serviço mais novo do mesmo item, registrado sem intervalo, encerra o ciclo anterior.
-     * É o caso de uma peça sem prazo de troca, como um volante ou uma peça que quebrou.
-     * [lastServiceByItem] traz a data do serviço mais recente de cada item.
-     */
+    // #TCC ciclo / novo servico reinicia
     fun dropSuperseded(cycles: List<CycleInput>, lastServiceByItem: Map<String, Long>): List<CycleInput> =
         cycles.filter { c -> c.serviceDateMillis >= (lastServiceByItem[c.itemKey] ?: c.serviceDateMillis) }
 
+    // #TCC motor de alertas / o que vencer primeiro / tempo ou km / RN-01 / RN-04
     private fun evaluateOne(currentKm: Long, c: CycleInput, now: Long): CycleStatus {
         var kmFrac: Float? = null
         var kmLeft: Long? = null

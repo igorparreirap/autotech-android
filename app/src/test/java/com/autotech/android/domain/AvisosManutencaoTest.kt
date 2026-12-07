@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CT02: escalonamento dos avisos e marcação "Já fiz" (RF-06, RN-03, RN-04). */
+// #TCC teste automatico / avisos escalonados
 class AvisosManutencaoTest {
 
     private val now = System.currentTimeMillis()

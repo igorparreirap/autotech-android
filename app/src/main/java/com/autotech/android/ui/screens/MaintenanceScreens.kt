@@ -92,7 +92,6 @@ import com.autotech.android.ui.components.describe
 import java.text.SimpleDateFormat
 import java.util.Date
 
-/** Cartão-resumo escuro. */
 @Composable
 internal fun DarkSummaryCard(label: String, value: String, left: String, right: String) {
     AtCard(Modifier.fillMaxWidth(), color = AtColors.Deep, contentColor = Color.White) {
@@ -108,6 +107,7 @@ internal fun DarkSummaryCard(label: String, value: String, left: String, right: 
     }
 }
 
+// #TCC manutencao / lista / historico / RF-04
 @Composable
 fun MaintenanceListScreen(
     vehicleId: Long,
@@ -125,12 +125,10 @@ fun MaintenanceListScreen(
     val vehicle by vehicleFlow.collectAsState(initial = null)
     val receipts by receiptsFlow.collectAsState(initial = emptyMap())
     val df = remember { SimpleDateFormat("dd/MM/yyyy", PT_BR) }
-    // RF-06: ciclos em andamento e itens marcados como "Já fiz"
     val cyclesFlow = remember(vehicleId) { app.graph.maintenanceRepository.observeCycles(vehicleId) }
     val cycles by cyclesFlow.collectAsState(initial = emptyList())
     val pendingFlow = remember(vehicleId) { app.graph.maintenanceRepository.observePending(vehicleId) }
     val pendingList by pendingFlow.collectAsState(initial = emptyList())
-    // "Próximas trocas" e "Histórico" começam fechados e abrem ao toque
     var showNext by rememberSaveable { mutableStateOf(false) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
     val statuses = remember(vehicle, cycles, records, pendingList) {
@@ -191,7 +189,6 @@ fun MaintenanceListScreen(
         if (statuses.isNotEmpty()) {
             Reveal(1) {
                 AtCard(Modifier.fillMaxWidth()) {
-                    // a lista só abre quando o usuário toca no título
                     CollapsibleTitle(
                         "Próximas trocas",
                         if (showNext) "Já fez e não registrou? Toque em \u201cJá fiz\u201d" else "${statuses.size} item(ns) com ciclo · toque para ver",
@@ -247,7 +244,6 @@ fun MaintenanceListScreen(
                                     "\nPeças ${formatMoney(MaintenanceCost.parts(r.amountCents, l) ?: 0L)} + mão de obra ${formatMoney(l)}"
                                 } ?: "") +
                                 (r.description?.let { "\n$it" } ?: ""),
-                            // data, peças e mão de obra, observação do item e descrição do atendimento
                             subtitleLines = 5,
                             icon = maintenanceIcon(r.itemKey),
                             trailing = {
@@ -270,6 +266,7 @@ fun MaintenanceListScreen(
     }
 }
 
+// #TCC manutencao / tela de registro
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddMaintenanceScreen(
@@ -281,13 +278,10 @@ fun AddMaintenanceScreen(
     val context = LocalContext.current
     val app = context.applicationContext as AutoTechApplication
     val scope = rememberCoroutineScope()
-    // RF-04: itens marcados no seletor; o primeiro é o registro principal (valor e comprovante)
     var committedKeys by remember { mutableStateOf(listOf<String>()) }
-    // item fora da lista ainda sendo digitado ("Outro"): só vira item quando o usuário toca em "Adicionar"
     var draftKey by remember { mutableStateOf<String?>(null) }
     val selectedKeys = committedKeys
     val itemKey = selectedKeys.firstOrNull()
-    // itens próprios já criados pelo usuário neste veículo (RF-04)
     val recordsFlow = remember(vehicleId) { app.graph.maintenanceRepository.observeRecords(vehicleId) }
     val existingRecords by recordsFlow.collectAsState(initial = emptyList())
     val customKeys = remember(existingRecords) {
@@ -297,16 +291,12 @@ fun AddMaintenanceScreen(
     var vehicleKm by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    // RF-04: valor das peças e da mão de obra separados (opcional)
     var splitLabor by remember { mutableStateOf(false) }
     var partsValue by remember { mutableStateOf("") }
     var laborValue by remember { mutableStateOf("") }
-    // RF-04: com várias peças ou serviços, cada item tem o próprio valor e a própria observação
     var itemValues by remember { mutableStateOf(mapOf<String, String>()) }
     var itemNotes by remember { mutableStateOf(mapOf<String, String>()) }
-    // comprovantes escolhidos (qualquer tipo de arquivo, vários), guardados de vez ao salvar
     var pending by remember { mutableStateOf<List<PendingReceipt>>(emptyList()) }
-    // RF-04: só o KM do dia do serviço é obrigatório; marcado como KM atual, ele atualiza o odômetro
     var isCurrent by remember { mutableStateOf(true) }
     val vehicleFlow = remember(vehicleId) { app.graph.vehicleRepository.observeVehicle(vehicleId) }
     val vehicle by vehicleFlow.collectAsState(initial = null)
@@ -315,14 +305,11 @@ fun AddMaintenanceScreen(
     var saving by remember { mutableStateOf(false) }
     var intervalKm by remember { mutableStateOf("") }
     var intervalMonths by remember { mutableStateOf("") }
-    // RF-11: prazo em meses ou em anos (vale para todos os campos de tempo do registro)
     var inYears by rememberSaveable { mutableStateOf(false) }
     val timeLabel = if (inYears) "Em (anos)" else "Em (meses)"
-    // RF-04 / RF-05: data do evento e data do registro (por padrão, o mesmo dia)
     var sameDay by remember { mutableStateOf(true) }
     var eventDate by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var registeredDate by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    // por padrão, o KM do dia só é o KM atual quando o evento é de hoje
     LaunchedEffect(eventDate) {
         val a = java.util.Calendar.getInstance().apply { timeInMillis = eventDate }
         val b = java.util.Calendar.getInstance()
@@ -330,24 +317,17 @@ fun AddMaintenanceScreen(
             a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR)
     }
 
-    // RF-04 / RF-11: vários itens no mesmo registro. Na revisão, os itens verificados vêm da lista da
-    // revisão; numa manutenção avulsa, dos demais itens marcados no seletor (mesmo comprovante).
-    // Intervalo em comum (junção) ou próprio (separação).
     val isReview = itemKey in MaintenanceCatalog.REVIEW_KEYS
     var reviewItems by remember { mutableStateOf(listOf<String>()) }
     var ownInterval by remember { mutableStateOf(mapOf<String, Pair<String, String>>()) }
     LaunchedEffect(isReview) { reviewItems = emptyList() }
     val extraItems = if (isReview) reviewItems else selectedKeys.drop(1)
-    // vários itens no mesmo atendimento: valores e observações por item. Na revisão, os itens
-    // verificados vêm depois da própria revisão; fora dela, os itens marcados no seletor.
     val detailKeys = if (isReview) listOfNotNull(itemKey) + reviewItems else selectedKeys
     val perItem = detailKeys.size > 1
     var groupKm by remember { mutableStateOf("") }
     var groupMonths by remember { mutableStateOf("") }
     var addQuery by remember { mutableStateOf("") }
 
-    // RF-06: completar um item marcado como "Já fiz": já vem com o item, a data em que foi feito
-    // e o intervalo do último ciclo; faltam km, valor, descrição e comprovante.
     var completing by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(pendingId) {
         if (pendingId <= 0) return@LaunchedEffect
@@ -367,6 +347,7 @@ fun AddMaintenanceScreen(
             ". Informe o km do serviço; valor, descrição e comprovante são opcionais."
     }
 
+    // #TCC manutencao / botao salvar
     fun save() {
         draftKey?.let { d ->
             error = "Toque em \u201cAdicionar\u201d para incluir \u201c${MaintenanceCatalog.label(d)}\u201d ou apague o nome digitado."
@@ -384,7 +365,6 @@ fun AddMaintenanceScreen(
             error = "Informe o KM no dia do serviço."
             return
         }
-        // RN-02 / RN-05: o KM atual é opcional; sem ele, o odômetro do veículo não muda
         val typedCurrent: Long? = if (isCurrent) ek else vehicleKm.toLongOrNull()
         val vk = typedCurrent ?: maxOf(vehicle?.currentOdometerKm ?: ek, ek)
         val day = SimpleDateFormat("dd/MM/yyyy", PT_BR).format(Date(eventDate))
@@ -392,7 +372,6 @@ fun AddMaintenanceScreen(
             "Feito na ${MaintenanceCatalog.label(key).lowercase(PT_BR)} de $day"
         else
             "Feito no mesmo atendimento de ${MaintenanceCatalog.label(key)} em $day"
-        // RF-04: um registro por item; a mão de obra e a descrição geral ficam no principal
         val entries = if (perItem)
             detailKeys.map { ItemEntry(it, parseMoney(itemValues[it].orEmpty()), itemNotes[it]) }
         else
@@ -418,7 +397,6 @@ fun AddMaintenanceScreen(
                 laborCents = main.labor,
                 description = main.description
             )
-            // RF-04: os comprovantes ficam no registro principal, um por linha da tabela receipts
             app.graph.maintenanceRepository.addRecord(record, updateVehicleOdometerTo = typedCurrent, receipts = saved.map { it.first })
                 .onSuccess { maintId ->
                     val ik = intervalKm.toIntOrNull()
@@ -432,9 +410,6 @@ fun AddMaintenanceScreen(
                             intervalMonths = im
                         )
                     }
-                    // itens feitos no mesmo atendimento (revisão ou comprovante com várias peças/serviços):
-                    // um registro por item, com o próprio valor e observação e o intervalo em comum ou o próprio;
-                    // mão de obra, descrição geral e comprovantes ficam no principal
                     run {
                         for (extra in extras) {
                             val item = extra.key
@@ -453,7 +428,6 @@ fun AddMaintenanceScreen(
                     onDone()
                 }
                 .onFailure {
-                    // o registro não foi salvo: o arquivo volta para a área de espera
                     ReceiptFileStore.revertAll(saved)
                     error = it.message
                 }
@@ -726,7 +700,6 @@ fun AddMaintenanceScreen(
     }
 }
 
-/** Título de cartão que abre e fecha a lista ao toque. */
 @Composable
 private fun CollapsibleTitle(title: String, subtitle: String, open: Boolean, onToggle: () -> Unit) {
     Box(

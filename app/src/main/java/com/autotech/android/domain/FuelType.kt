@@ -3,12 +3,7 @@ package com.autotech.android.domain
 import java.text.Normalizer
 import java.util.Locale
 
-/**
- * RF-03: combustível do veículo, escolhido no cadastro. Veículos 100% elétricos não
- * são atendidos, pois o aplicativo controla abastecimento em litros.
- * No banco fica gravado o nome da constante (ex.: "FLEX"); textos antigos vindos da
- * consulta da placa (ex.: "ALCOOL / GASOLINA", como a API ainda escreve) continuam sendo reconhecidos.
- */
+// #TCC combustivel / tipos
 enum class FuelType(val label: String, val hint: String) {
     FLEX("Flex", "Etanol e gasolina"),
     GASOLINE("Gasolina", "Só gasolina"),

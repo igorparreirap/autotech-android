@@ -5,14 +5,12 @@ import com.autotech.android.data.local.entity.UserEntity
 import com.autotech.android.domain.CredentialRules
 import org.mindrot.jbcrypt.BCrypt
 
-/**
- * RNF-02: fator de custo do BCrypt (2^12 rodadas). Hashes antigos, gerados com outro custo,
- * continuam válidos no login, porque o custo fica gravado dentro do próprio hash.
- */
 private const val BCRYPT_COST = 12
 
+// #TCC login / repositorio / autenticacao
 class AuthRepository(private val userDao: UserDao) {
 
+    // #TCC login / cadastrar conta / senha criptografada / bcrypt / RF-01
     suspend fun register(email: String, password: String, displayName: String): Result<Long> {
         CredentialRules.validateRegister(displayName, email, password).onFailure { return Result.failure(it) }
         val normalized = CredentialRules.normalizeEmail(email)
@@ -31,6 +29,7 @@ class AuthRepository(private val userDao: UserDao) {
         return Result.success(id)
     }
 
+    // #TCC login / email e senha / conferir hash
     suspend fun login(email: String, password: String): Result<Long> {
         CredentialRules.validateLogin(email, password).onFailure { return Result.failure(it) }
         val normalized = CredentialRules.normalizeEmail(email)
@@ -47,10 +46,7 @@ class AuthRepository(private val userDao: UserDao) {
         return Result.success(user.id)
     }
 
-    /**
-     * Upsert por e-mail: se o usuário já existe (seja via e-mail ou Google), devolve o id
-     * existente; caso contrário, cria um novo registro com authProvider = "google".
-     */
+    // #TCC login google / salvar usuario
     suspend fun signInWithGoogle(email: String, displayName: String): Result<Long> {
         val normalized = email.trim().lowercase()
         val existing = userDao.getByEmail(normalized)
@@ -70,7 +66,7 @@ class AuthRepository(private val userDao: UserDao) {
 
     suspend fun getUser(id: Long): UserEntity? = userDao.getById(id)
 
-    /** RF-01 / RNF-02: grava a nova senha da recuperação, também em hash BCrypt. */
+    // #TCC recuperacao de senha / gravar nova senha
     suspend fun setNewPassword(userId: Long, password: String) {
         userDao.updatePassword(userId, BCrypt.hashpw(password, BCrypt.gensalt(BCRYPT_COST)))
     }

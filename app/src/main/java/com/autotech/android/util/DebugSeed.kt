@@ -12,22 +12,10 @@ import kotlin.math.roundToLong
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Carga de dados simulada para testes visuais e exploratórios (somente no build de depuração).
- *
- * Cria a conta de teste definida no local.properties (SEED_NAME, SEED_EMAIL e SEED_PASSWORD, que não
- * são versionados) e um veículo fictício comprado zero km em 15/03/2024, com o histórico completo até
- * hoje: odômetro crescente, abastecimentos a cada 380 a 480 km, revisões e manutenções. Alguns ciclos
- * são montados para cair nas etapas de aviso da RN-03 no dia da carga: 30, 15 e 7 dias por tempo e
- * 10% e 50% do intervalo por quilometragem.
- *
- * Todos os registros passam pelos repositórios, em ordem cronológica, e portanto pelas mesmas regras
- * do odômetro (RN-02 e RN-05) de um lançamento feito pela tela.
- */
+// #TCC dados de teste / carga simulada / so na versao debug
 object DebugSeed {
 
     const val PLATE = "TCC1A24"
-    /** Placa fictícia gravada só no cache local, para o teste de cadastro pela placa sem gastar crédito da API. */
     const val CACHED_PLATE = "TCC5E26"
 
     private const val DAY = 86_400_000L
@@ -37,7 +25,6 @@ object DebugSeed {
 
     private data class Ev(val at: Long, val km: Long, val run: suspend (Long) -> Unit)
 
-    /** Devolve o id do usuário de teste. Se o veículo já existir, não carrega de novo. */
     suspend fun run(app: AutoTechApplication, now: Long = System.currentTimeMillis()): Result<Long> = runCatching {
         val g = app.graph
         val email = BuildConfig.SEED_EMAIL.trim()
@@ -56,7 +43,6 @@ object DebugSeed {
         val start = Calendar.getInstance().apply { set(2024, Calendar.MARCH, 15, 10, 0, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
         val days = ((now - start) / DAY).toInt()
 
-        // ------------------------------------------------ odômetro dia a dia (cerca de 43 km por dia)
         val kmAt = LongArray(days + 1)
         kmAt[0] = 12
         for (d in 1..days) {
@@ -78,7 +64,6 @@ object DebugSeed {
 
         val events = mutableListOf<Ev>()
 
-        // ------------------------------------------------ abastecimentos
         fun gasPrice(m: Int) = 5.79 + 0.016 * m + 0.12 * sin(m / 3.0)
         fun ethPrice(m: Int) = 3.88 + 0.015 * m + 0.26 * sin(m / 2.4 + 1.0)
         var lastKm = kmAt[0]
@@ -110,7 +95,6 @@ object DebugSeed {
             lastKm = km; lastEthanol = ethanol; first = false; next = rnd.nextLong(380, 480)
         }
 
-        // ------------------------------------------------ manutenções
         data class Sub(val key: String, val km: Int?, val months: Int?)
         fun maint(
             day: Int, key: String, amount: Double?, labor: Double?, desc: String,
@@ -135,7 +119,6 @@ object DebugSeed {
                 }
             }
         }
-        /** Serviço feito há [months] meses menos [dueInDays] dias: vence em exatamente [dueInDays] dias. */
         fun dueIn(dueInDays: Int, months: Int): Long =
             Calendar.getInstance().apply { timeInMillis = now + dueInDays * DAY + 3_600_000L; add(Calendar.MONTH, -months) }.timeInMillis
 
@@ -162,10 +145,6 @@ object DebugSeed {
         uid
     }
 
-    /**
-     * Se o e-mail da conta de teste mudou no local.properties, a conta que já tem o veículo fictício
-     * passa a usar o novo e-mail, com todo o histórico, em vez de uma conta nova e vazia.
-     */
     private suspend fun reuseSeedAccount(app: AutoTechApplication, email: String, password: String): Long? {
         val db = app.database
         val owner = db.vehicleDao().findOwnerByPlate(PLATE) ?: return null

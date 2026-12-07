@@ -22,7 +22,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** RF-06: envio das notificações locais de manutenção. */
+// #TCC notificacao / gerenciador de notificacoes
 object ReminderNotifier {
 
     const val CHANNEL_ID = "lembretes_manutencao"
@@ -32,6 +32,7 @@ object ReminderNotifier {
 
     private val ptBr = Locale("pt", "BR")
 
+    // #TCC notificacao / canal
     fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(CHANNEL_ID, "Lembretes de manutenção", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -40,14 +41,15 @@ object ReminderNotifier {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    /** Permissão concedida (Android 13+) e notificações do app ativadas nas configurações. */
+    // #TCC notificacao / permissao
     fun canPost(context: Context): Boolean {
         val granted = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    @SuppressLint("MissingPermission") // verificado em canPost()
+    // #TCC notificacao / enviar / botoes ja fiz e lembrar amanha
+    @SuppressLint("MissingPermission")
     fun post(context: Context, vehicle: VehicleEntity, r: ReminderSchedule.Reminder) {
         if (!canPost(context)) return
         val name = VehicleNaming.short(vehicle.nickname, vehicle.model)
@@ -60,7 +62,6 @@ object ReminderNotifier {
             context, vehicle.id.toInt(), open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        // RF-06: ações na própria notificação
         val key = key(vehicle.id, r)
         val notificationId = key.hashCode()
         fun action(name: String, request: Int) = PendingIntent.getBroadcast(
@@ -90,7 +91,7 @@ object ReminderNotifier {
         NotificationManagerCompat.from(context).notify(notificationId, notification)
     }
 
-    /** Título e texto da notificação. */
+    // #TCC notificacao / texto
     fun message(vehicleName: String, currentKm: Long, r: ReminderSchedule.Reminder): Pair<String, String> {
         val km = NumberFormat.getIntegerInstance(ptBr)
         val date = r.dueDateMillis?.let { SimpleDateFormat("dd/MM/yyyy", ptBr).format(Date(it)) }

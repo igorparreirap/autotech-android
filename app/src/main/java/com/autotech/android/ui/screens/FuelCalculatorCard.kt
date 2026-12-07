@@ -49,8 +49,6 @@ import com.autotech.android.ui.components.parseDecimal
 import com.autotech.android.ui.theme.AtColors
 import kotlin.math.abs
 
-
-/** Mantém só dígitos e um separador decimal ("5,79" ou "5.79"). */
 private fun sanitizePrice(raw: String): String {
     var sepUsed = false
     return buildString {
@@ -61,14 +59,13 @@ private fun sanitizePrice(raw: String): String {
     }.take(6)
 }
 
-/** Mini calculadora etanol x gasolina (regra dos 70%), com resultado na hora. */
+// #TCC comparador de combustivel / tela / RF-13
 @Composable
 fun FuelCalculatorCard(modifier: Modifier = Modifier) {
     var gasoline by rememberSaveable { mutableStateOf("") }
     var ethanol by rememberSaveable { mutableStateOf("") }
 
     val g = parseDecimal(gasoline)?.takeIf { it > 0 }
-    // RN-06: regra no domínio (domain/FuelComparison)
     val result = FuelComparison.compare(g, parseDecimal(ethanol))
     val ratio = result?.ratio
     val verdict = result?.verdict
@@ -148,7 +145,6 @@ fun FuelCalculatorCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** Barra 0–100% com a marca dos 70%; verde se o etanol estiver abaixo do limite. */
 @Composable
 private fun RatioBar(ratio: Float) {
     val anim by animateFloatAsState(ratio.coerceIn(0f, 1f), tween(500, easing = FastOutSlowInEasing), label = "ratio")

@@ -45,10 +45,7 @@ import com.autotech.android.ui.theme.AtColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * RF-01: recuperação de senha. Etapa 1: e-mail cadastrado → código de 6 números enviado por e-mail.
- * Etapa 2: código + nova senha. Depois volta ao login.
- */
+// #TCC recuperacao de senha / tela esqueci minha senha
 @Composable
 fun ForgotPasswordScreen(initialEmail: String, onBack: () -> Unit, onDone: () -> Unit) {
     val app = LocalContext.current.applicationContext as AutoTechApplication
@@ -66,7 +63,6 @@ fun ForgotPasswordScreen(initialEmail: String, onBack: () -> Unit, onDone: () ->
     var done by remember { mutableStateOf(false) }
     var resendIn by remember { mutableLongStateOf(0L) }
 
-    // contagem para o "Reenviar código"
     LaunchedEffect(codeSent, resendIn) {
         if (codeSent && resendIn > 0) {
             delay(1000)

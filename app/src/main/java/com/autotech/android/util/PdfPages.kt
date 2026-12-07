@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.File
 
-/** Leitura das páginas de um PDF para o visualizador do aplicativo (PdfRenderer do Android). */
+// #TCC pdf / ler paginas / pdfrenderer
 class PdfPages private constructor(
     private val pfd: ParcelFileDescriptor,
     private val renderer: PdfRenderer
@@ -20,7 +20,6 @@ class PdfPages private constructor(
 
     val count: Int = renderer.pageCount
 
-    /** Altura / largura de cada página, para reservar o espaço antes de desenhar. */
     private val ratios: List<Float> = (0 until count).map { i ->
         val p = renderer.openPage(i)
         try { p.height.toFloat() / p.width } finally { p.close() }

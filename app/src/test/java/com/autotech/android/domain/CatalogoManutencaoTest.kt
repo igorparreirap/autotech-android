@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CT06: catálogo de itens de manutenção (RF-04). */
+// #TCC teste automatico / manutencao / catalogo
 class CatalogoManutencaoTest {
 
     private val C = MaintenanceCatalog

@@ -67,17 +67,16 @@ import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Date
 
-/** Função do app que pode ser encontrada pela busca. */
 private data class AppFeature(
     val title: String,
     val description: String,
     val icon: ImageVector,
     val keywords: String,
-    /** true = abre a tela de um veículo específico (gera um resultado por veículo) */
     val perVehicle: Boolean,
     val route: (Long?) -> String
 )
 
+// #TCC pesquisa no aplicativo / lista de funcoes pesquisaveis
 private val FEATURES = listOf(
     AppFeature("Odômetro", "Ver e atualizar a quilometragem", Icons.Rounded.Speed,
         "odometro km quilometragem quilometro atualizar painel", true) { NavRoutes.vehicleDetail(it!!) },
@@ -111,16 +110,16 @@ private val FEATURES = listOf(
 
 private val SUGGESTED = listOf("Odômetro", "Meu veículo", "Dashboard", "Localização", "Notificações")
 
-/** minúsculas e sem acento: "Odômetro" -> "odometro" */
 private fun norm(s: String): String =
     Normalizer.normalize(s.lowercase(PT_BR), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
+// #TCC pesquisa no aplicativo / comparar sem acento
 private fun matches(query: List<String>, haystack: String): Boolean {
     val h = norm(haystack)
     return query.all { h.contains(it) }
 }
 
-/** Busca no aplicativo: funções (odômetro, abastecimento, dashboard...) e dados (veículos e manutenções). */
+// #TCC pesquisa no aplicativo / tela / busca de funcoes / RF-14
 @Composable
 fun SearchScreen(
     userId: Long,
@@ -166,11 +165,9 @@ fun SearchScreen(
             modifier = Modifier.focusRequester(focus)
         )
 
-        // ── Funções do app ───────────────────────────────────────────────────
         val features = if (terms.isEmpty()) FEATURES.filter { it.title in SUGGESTED }
         else FEATURES.filter { matches(terms, "${it.title} ${it.description} ${it.keywords}") }
 
-        // funções de um veículo: um resultado por veículo (ou cadastro, se não houver veículo)
         val featureRows = features.flatMap { f ->
             when {
                 !f.perVehicle -> listOf(Triple(f, f.description, f.route(null)))
@@ -179,7 +176,6 @@ fun SearchScreen(
             }
         }
 
-        // ── Dados: veículos e manutenções ────────────────────────────────────
         val vehicleHits = if (terms.isEmpty()) emptyList()
         else vehicles.filter { v ->
             matches(terms, "${v.nickname.orEmpty()} ${v.brand} ${v.model} ${v.version.orEmpty()} ${v.plate} ${v.year ?: ""} ${v.color.orEmpty()} ${v.fuel.orEmpty()} ${v.fuelLabel.orEmpty()}")

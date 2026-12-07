@@ -1,19 +1,10 @@
 package com.autotech.android.domain
 
-/**
- * RF-05: consumo (km/L) pelo método "tanque a tanque".
- *
- * Quando o usuário marca "calcular consumo" num abastecimento, o sistema pega os km rodados desde
- * o abastecimento anterior e divide pelos litros que entraram agora (o que foi gasto no período).
- * O combustível queimado no período é o que foi colocado no abastecimento ANTERIOR — por isso, em
- * veículo flex, o rendimento por combustível usa a composição informada no início do período.
- */
 data class FillUp(
     val id: Long,
     val dateMillis: Long,
     val km: Long,
     val liters: Double,
-    /** Só em veículo flex, quando o usuário especifica (opcional). */
     val ethanolLiters: Double? = null,
     val gasolineLiters: Double? = null,
     val computeConsumption: Boolean = false
@@ -28,7 +19,6 @@ data class ConsumptionPeriod(
     val fromDateMillis: Long,
     val toDateMillis: Long,
     val liters: Double,
-    /** Combustível que estava no tanque (o do abastecimento que abriu o período). */
     val burned: FuelMix
 ) {
     val km: Long get() = toKm - fromKm
@@ -36,16 +26,15 @@ data class ConsumptionPeriod(
 }
 
 data class ConsumptionSummary(
-    /** Média de todos os períodos calculados (soma dos km / soma dos litros). */
     val overall: Double?,
     val ethanol: Double?,
     val gasoline: Double?,
     val periods: Int
 ) {
-    /** Quanto o etanol rende em relação à gasolina, com os dados do próprio veículo (ex.: 0,72). */
     val ethanolVsGasoline: Double? get() = if (ethanol != null && gasoline != null && gasoline > 0) ethanol / gasoline else null
 }
 
+// #TCC consumo / calculo km por litro
 object FuelConsumption {
 
     fun mixOf(ethanolLiters: Double?, gasolineLiters: Double?): FuelMix {
@@ -59,11 +48,9 @@ object FuelConsumption {
         }
     }
 
-    /** Abastecimento imediatamente anterior pela quilometragem. */
     fun previousOf(fills: List<FillUp>, km: Long, excludeId: Long? = null): FillUp? =
         fills.filter { it.km < km && it.id != excludeId }.maxWithOrNull(compareBy({ it.km }, { it.dateMillis }))
 
-    /** Período de consumo terminado neste abastecimento; null se não pediu o cálculo ou não há base. */
     fun period(fill: FillUp, previous: FillUp?): ConsumptionPeriod? {
         if (!fill.computeConsumption || previous == null) return null
         if (fill.km <= previous.km || fill.liters <= 0.0) return null
@@ -78,7 +65,6 @@ object FuelConsumption {
         )
     }
 
-    /** Todos os períodos calculados do veículo, do mais recente para o mais antigo. */
     fun periods(fills: List<FillUp>): List<ConsumptionPeriod> =
         fills.mapNotNull { f -> period(f, previousOf(fills, f.km, f.id)) }
             .sortedByDescending { it.toKm }

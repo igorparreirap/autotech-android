@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mindrot.jbcrypt.BCrypt
 
-/** CT07: regras da recuperação de senha (RF-01, RNF-02). */
+// #TCC teste automatico / recuperacao de senha
 class RecuperacaoSenhaTest {
 
     private val R = PasswordResetRules

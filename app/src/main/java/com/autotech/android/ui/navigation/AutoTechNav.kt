@@ -49,16 +49,15 @@ import com.autotech.android.ui.screens.VehicleListScreen
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 
+// #TCC navegacao / rotas entre telas / menu
 @Composable
 fun AutoTechRoot() {
     val context = LocalContext.current
     val app = context.applicationContext as AutoTechApplication
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
-    // rememberSaveable: o nome sobrevive à recriação da Activity (rotação da tela, troca de tema).
     var displayName by rememberSaveable { mutableStateOf("usuário") }
 
-    // RF-06: toque numa notificação -> histórico de manutenções do veículo (depois do login/splash)
     val pendingVehicle by PendingOpen.maintenanceVehicleId
     val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
     LaunchedEffect(pendingVehicle, currentRoute) {
@@ -87,8 +86,6 @@ fun AutoTechRoot() {
         composable(NavRoutes.SPLASH) {
             LaunchedEffect(Unit) {
                 app.restoreSession()
-                // A sessão salva pode apontar para um usuário que não existe mais no banco
-                // (ex.: banco recriado após mudança de versão). Nesse caso, volta para o login.
                 val user = app.currentUserId?.let { app.graph.authRepository.getUser(it) }
                 if (user == null) app.setSession(null)
                 if (user != null) {
@@ -128,7 +125,6 @@ fun AutoTechRoot() {
                 onSignedIn = {
                     val uid = app.currentUserId!!
 
-                    // busca o nome antes de navegar, para a Home já abrir com ele
                     scope.launch {
                         displayName = app.graph.authRepository.getUser(uid)?.displayName ?: "usuário"
 
@@ -149,8 +145,6 @@ fun AutoTechRoot() {
                 }
                 return@composable
             }
-            // O nome exibido vem sempre do banco local para o usuário da sessão,
-            // e não só do login ou do splash, que não rodam de novo quando a tela é recriada.
             val userName by produceState(initialValue = displayName, uid) {
                 app.graph.authRepository.getUser(uid)?.displayName
                     ?.takeIf { it.isNotBlank() }
@@ -210,7 +204,6 @@ fun AutoTechRoot() {
                 onBack = { nav.popBackStack() },
                 onMaintenance = { nav.navigate(NavRoutes.maintenanceList(id)) },
                 onFuel = { nav.navigate(NavRoutes.fuelList(id)) },
-                // depois de excluir, volta para a tela inicial
                 onDeleted = { nav.popBackStack(NavRoutes.HOME, false) },
                 onOpenPdf = { path -> nav.navigate(NavRoutes.pdfView(path)) }
             )

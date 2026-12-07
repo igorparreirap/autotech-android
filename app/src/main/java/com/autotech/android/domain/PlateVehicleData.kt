@@ -1,9 +1,5 @@
 package com.autotech.android.domain
 
-/**
- * RF02: dados do veículo obtidos a partir da placa.
- * Modelo de domínio, independente da API externa que forneceu os dados.
- */
 data class PlateVehicleData(
     val plate: String,
     val brand: String,

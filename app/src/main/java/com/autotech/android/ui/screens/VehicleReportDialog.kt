@@ -34,11 +34,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * RF-10: janela do relatório em PDF (tela inicial e tela do veículo).
- * Existe um relatório por veículo: se nada mudou desde o último, ele é aberto; se algo mudou
- * (registros, dados do veículo, foto, comprovantes ou opções), um novo é gerado e o antigo, apagado.
- */
+// #TCC pdf / opcoes do relatorio
 @Composable
 fun VehicleReportDialog(
     vehicle: VehicleEntity,
